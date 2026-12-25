@@ -161,6 +161,7 @@ void main() {
       await t.tap(find.text('open'));
       await wait(t, () => find.byType(CameraPreview).evaluate().isNotEmpty);
       if (kind == MediaKind.video) {
+        await t.pump(const Duration(seconds: 1)); // The page is still sliding in.
         await t.tap(find.text('Video'));
         await t.pump(const Duration(milliseconds: 300));
         await wait(t, () => find.byType(CameraPreview).evaluate().isNotEmpty);
