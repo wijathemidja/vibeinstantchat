@@ -1,0 +1,22 @@
+# Secrets: never commit
+.env*
+*.p8
+*.p12
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+
+.dart_tool/
+build/
+relay/relay
+.idea/
+*.iml
+.claude/settings.local.json
+packages/*/pubspec.lock
+tools/*/pubspec.lock
+.kotlin/

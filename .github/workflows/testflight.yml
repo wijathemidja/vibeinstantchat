@@ -1,0 +1,103 @@
+name: TestFlight
+on: workflow_dispatch
+permissions:
+  contents: read
+env:
+  FLUTTER_VERSION: 3.50.3
+# Two jobs, so the outside code compiled into the app never runs on a machine
+# that holds the Apple key.
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - &checkout
+        name: Check out
+        # actions/checkout@v4 cannot fetch SHA-256 repositories.
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          format=sha1; [ "${#GITHUB_SHA}" -eq 64 ] && format=sha256
+          git init -q --object-format="$format" .
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch -q --depth 1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - uses: ./.github/actions/flutter
+      - uses: ./.github/actions/tor-cache
+      - name: Build without signing
+        working-directory: app
+        env:
+          VIBEINSTANTCHAT_RELAY: ${{ vars.VIBEINSTANTCHAT_RELAY }}
+        run: |
+          set -euo pipefail
+          flutter build ios --release --config-only --no-codesign \
+            --build-number "$GITHUB_RUN_NUMBER" --dart-define="VIBEINSTANTCHAT_RELAY=$VIBEINSTANTCHAT_RELAY"
+          xcodebuild archive -workspace ios/Runner.xcworkspace -scheme Runner \
+            -configuration Release -destination generic/platform=iOS \
+            -archivePath "$RUNNER_TEMP/vibeinstantchat.xcarchive" CODE_SIGNING_ALLOWED=NO
+          ../tools/check_frameworks.sh "$RUNNER_TEMP/vibeinstantchat.xcarchive/Products/Applications/Runner.app"
+          ../tools/fingerprints.py write "$RUNNER_TEMP/vibeinstantchat.xcarchive/Products/Applications/Runner.app"
+          # A tar file keeps links and permissions, which uploads do not.
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/vibeinstantchat.tgz" vibeinstantchat.xcarchive
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vibeinstantchat
+          path: ${{ runner.temp }}/vibeinstantchat.tgz
+          retention-days: 1
+          if-no-files-found: error
+  upload:
+    needs: build
+    runs-on: xcode-27
+    steps:
+      - *checkout
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: vibeinstantchat
+          path: ${{ runner.temp }}
+      - name: Sign and upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          ASC_TEAM_ID: ${{ secrets.ASC_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 ASC_TEAM_ID; do
+            [ -n "${!name}" ] || { echo "::error::Repository secret $name is missing"; exit 1; }
+          done
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/vibeinstantchat.tgz"
+          archive="$RUNNER_TEMP/vibeinstantchat.xcarchive"
+          app="$archive/Products/Applications/Runner.app"
+          # Export reads the wanted entitlements from the app's signature, so
+          # give it a placeholder one that Apple's replaces.
+          codesign --force --sign - --entitlements app/ios/Runner/Runner.entitlements "$app"
+
+          key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; printf '%s' "$ASC_KEY_P8" > "$key")
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$key"
+                -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          plist="$RUNNER_TEMP/export.plist"
+          plutil -create xml1 "$plist"
+          plutil -insert method -string app-store-connect "$plist"
+          plutil -insert signingStyle -string automatic "$plist"
+          plutil -insert teamID -string "$ASC_TEAM_ID" "$plist"
+
+          # Sign to a file first and check it, then send it.
+          xcodebuild -exportArchive -archivePath "$archive" \
+            -exportPath "$RUNNER_TEMP/signed" -exportOptionsPlist "$plist" "${auth[@]}"
+          unzip -q "$RUNNER_TEMP"/signed/*.ipa -d "$RUNNER_TEMP/check"
+          codesign --verify --deep --strict "$RUNNER_TEMP"/check/Payload/Runner.app
+          tools/fingerprints.py check "$RUNNER_TEMP"/check/Payload/Runner.app
+          codesign -d --entitlements - --xml "$RUNNER_TEMP"/check/Payload/Runner.app 2>/dev/null \
+            | plutil -convert xml1 -o - - > "$RUNNER_TEMP/entitlements.xml"
+          grep -A1 aps-environment "$RUNNER_TEMP/entitlements.xml" | grep -q production \
+            || { echo "::error::Notifications are missing from the signed app"; exit 1; }
+
+          grep -q declared-age-range "$RUNNER_TEMP/entitlements.xml" \
+            || { echo "::error::The age check is missing from the signed app. Turn on Declared Age Range for the app id."; exit 1; }
+
+          plutil -insert destination -string upload "$plist"
+          xcodebuild -exportArchive -archivePath "$archive" \
+            -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist "$plist" "${auth[@]}"

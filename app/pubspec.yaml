@@ -1,0 +1,36 @@
+name: vibeinstantchat
+description: "vibeinstantchat: just talk."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  bluetooth_low_energy: ^6.2.1
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  cupertino_icons: ^1.0.9
+  cupertino_ui: ^1.1.8
+  path_provider: ^2.1.5
+  tor: 0.2.2
+  vibeinstantchat_core:
+    path: ../packages/vibeinstantchat_core
+  vibeinstantchat_crypto:
+    path: ../packages/vibeinstantchat_crypto
+  camera: ^0.12.2
+
+dev_dependencies:
+  camera_platform_interface: any
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/look.bin
+    - assets/look.LICENSE.txt

@@ -1,0 +1,12 @@
+name: Install Flutter
+description: Installs the version in FLUTTER_VERSION from the official repository.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+        # A tag can be moved to other code later. A commit cannot.
+        [ "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = 493b58a7f990b9f69491a0116208c713946ece77 ]
+        echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/flutter/bin/flutter" --version

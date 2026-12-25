@@ -1,0 +1,3 @@
+include: package:lints/recommended.yaml
+linter: {rules: {library_private_types_in_public_api: false}}
+analyzer: {errors: {non_constant_identifier_names: ignore}}

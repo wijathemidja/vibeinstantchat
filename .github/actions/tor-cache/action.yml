@@ -1,0 +1,23 @@
+name: Reuse compiled Tor
+description: Tor is compiled from Rust source. Keeps the compiled parts between runs.
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: |
+          ~/Library/Caches/Mozilla.sccache
+          ~/.cache/sccache
+        # The old Linux cache holds debug parts that are never reused.
+        key: tor-${{ runner.os }}${{ runner.os == 'Linux' && '-release' || '' }}-${{ hashFiles('app/pubspec.lock') }}
+        restore-keys: tor-${{ runner.os }}${{ runner.os == 'Linux' && '-release' || '' }}-
+    - shell: bash
+      run: |
+        if [ "$RUNNER_OS" = macOS ]; then
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet sccache
+        else
+          sudo apt-get install -qq -y sccache
+        fi
+        # A settings file, because Xcode does not pass on the environment.
+        mkdir -p ~/.cargo
+        printf '\n[build]\nrustc-wrapper = "%s"\n' "$(command -v sccache)" >> ~/.cargo/config.toml

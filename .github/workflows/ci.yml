@@ -1,0 +1,76 @@
+name: CI
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'branding/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FLUTTER_VERSION: 3.50.3
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    steps:
+      - &checkout
+        name: Check out
+        # actions/checkout@v4 cannot fetch SHA-256 repositories.
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          format=sha1; [ "${#GITHUB_SHA}" -eq 64 ] && format=sha256
+          git init -q --object-format="$format" .
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch -q --depth 1 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with: {go-version: '1.26', cache-dependency-path: relay/go.sum}
+      - run: go vet ./... && go test -race ./...
+        working-directory: relay
+  dart:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir: [packages/vibeinstantchat_crypto, packages/vibeinstantchat_core]
+    steps:
+      - *checkout
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with: {go-version: '1.26', cache-dependency-path: relay/go.sum}
+      - uses: ./.github/actions/flutter
+      - run: dart pub get && dart analyze --fatal-infos && dart test
+        working-directory: ${{ matrix.dir }}
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with: {distribution: temurin, java-version: '21', cache: gradle}
+      - uses: ./.github/actions/flutter
+      - run: flutter pub get --enforce-lockfile && flutter analyze && flutter test
+        working-directory: app
+      - uses: ./.github/actions/tor-cache
+      # Tor is large, and the machine comes with tools this build never uses.
+      - run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift && df -h /
+      # Not --debug: the Tor plugin then also compiles for two emulator
+      # processors, and the compiled parts cannot be reused.
+      - run: flutter build apk --release --target-platform android-arm64
+        working-directory: app
+      - run: sccache --show-stats
+  ios:
+    # Started by hand: this kind of Mac costs money even for public projects.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: xcode-27
+    steps:
+      - *checkout
+      - uses: ./.github/actions/flutter
+      - uses: ./.github/actions/tor-cache
+      - run: flutter build ios --release --no-codesign
+        working-directory: app
+      - run: tools/check_frameworks.sh app/build/ios/iphoneos/Runner.app
+      - run: sccache --show-stats

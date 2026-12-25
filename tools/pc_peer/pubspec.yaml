@@ -1,0 +1,11 @@
+name: pc_peer
+description: Developer tool. Lets a Linux PC act as the second phone.
+publish_to: none
+environment:
+  sdk: ^3.10.0
+dependencies:
+  bluez: ^0.8.3
+  vibeinstantchat_core:
+    path: ../../packages/vibeinstantchat_core
+dev_dependencies:
+  lints: ^6.0.0
