@@ -89,7 +89,7 @@ Two one-off products, bought through Apple or Google. The app checks the store's
 
 ## Notifications
 
-iPhones close instantchat's connection in the background. Each contact pair derives a **bell** id that changes daily. A phone registers its Apple push token with the next 30 days of its bells; a sender sends the bell along with a message. The relay notifies the phone only if it is not connected, at most every 20 seconds. A wiped phone unregisters with iOS, so a duress PIN is not given away by later messages.
+iPhones close instantchat's connection in the background. Each contact pair derives a **bell** id that changes daily. A phone registers its Apple push token with the next 30 days of its bells; a sender sends the bell along with a message. The relay notifies the phone at once if it is not connected, and after two seconds if it seems connected but stays silent, since it may have fallen asleep without a goodbye. It does so at most every 20 seconds. A wiped phone unregisters with iOS, so a duress PIN is not given away by later messages.
 
 ## Sealed connections
 
