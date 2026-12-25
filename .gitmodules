@@ -1,0 +1,4 @@
+[submodule "relay"]
+	path = relay
+	url = https://github.com/wijathemidja/instantchat-relay
+	branch = main

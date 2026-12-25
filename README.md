@@ -28,9 +28,11 @@ instantchat is a fork of minute, a messenger for being in the moment. minute has
 | `app/` | Flutter app for iOS and Android |
 | `packages/vibeinstantchat_core/` | Protocol, chats, vault |
 | `packages/vibeinstantchat_crypto/` | Bindings to mlkem-native and Monocypher |
-| `relay/` | In-memory Go relay, a single binary |
+| `relay/` | [instantchat-relay](https://github.com/wijathemidja/instantchat-relay), an in-memory Go relay, as a submodule |
 | `branding/` | Icons and the script that draws them |
 | `tools/` | A Linux PC as a second test phone, and build checks |
+
+Get everything, including the relay, with `git clone --recurse-submodules https://github.com/wijathemidja/vibeinstantchat`.
 
 - [Architecture and protocol](docs/ARCHITECTURE.md)
 - [Security](docs/SECURITY.md)
@@ -46,4 +48,8 @@ instantchat is a fork of minute, a messenger for being in the moment. minute has
 
 ## Licence
 
-[MIT](LICENSE), except the third-party parts above, which keep their own licences.
+Copyright (c) 2026 wijathemidja. Written by Claude (Anthropic), prompted by wijathemidja.
+
+[CC BY-NC-ND 4.0](LICENSE): you may use it and share it unchanged, with credit, but not commercially. You may change it for yourself, but not share changed versions. The third-party parts above keep their own licences.
+
+Versions up to 6af68e0 were published under the MIT licence, which still applies to those.

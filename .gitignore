@@ -13,7 +13,6 @@ GoogleService-Info.plist
 
 .dart_tool/
 build/
-relay/relay
 .idea/
 *.iml
 .claude/settings.local.json
