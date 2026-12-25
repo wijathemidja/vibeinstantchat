@@ -12,6 +12,7 @@ import 'package:vibeinstantchat/app_state.dart';
 import 'package:vibeinstantchat/legal.dart';
 import 'package:vibeinstantchat/look.dart';
 import 'package:vibeinstantchat/main.dart';
+import 'package:vibeinstantchat/screens/chat.dart';
 import 'package:vibeinstantchat/screens/plus.dart';
 import 'package:vibeinstantchat/screens/viewer.dart';
 import 'package:vibeinstantchat/store.dart';
@@ -44,6 +45,9 @@ Finder icon(String label) =>
 void main() {
   late AppState state;
 
+  /// Saved chats by key, so that another key finds nothing, as with files.
+  final stores = <String, MemoryThreadStore>{};
+
   Future<void> shot(WidgetTester t, String name) async {
     if (shots == null) return;
     await t.runAsync(() async {
@@ -64,6 +68,13 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
   }
 
+  /// Waits for something that needs both real work and the fake clock.
+  Future<void> both(WidgetTester t, Future<void> work) async {
+    var done = false;
+    unawaited(work.whenComplete(() => done = true));
+    await settle(t, () => done);
+  }
+
   Future<void> enter(WidgetTester t, String pin) async {
     for (final d in pin.split('')) {
       await t.tap(find.text(d).last);
@@ -78,7 +89,12 @@ void main() {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    state = AppState(store: MemoryStore(), argonKiB: 64, watchScreen: false);
+    stores.clear();
+    state = AppState(
+        store: MemoryStore(),
+        chatStore: (key) => stores.putIfAbsent(base64.encode(key), MemoryThreadStore.new),
+        argonKiB: 64,
+        watchScreen: false);
     await t.runAsync(state.load);
     await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: InstantchatApp(state)));
     await t.pump();
@@ -95,10 +111,41 @@ void main() {
     await agree(t);
     await enter(t, '123456');
     await enter(t, '123456');
-    await settle(t, () => state.gate == Gate.open);
+    await settle(t, () => state.gate == Gate.open && state.chats != null);
     if (tutorial) return;
     await t.tap(find.text('Skip'));
     await t.pump();
+  }
+
+  /// Someone else, on the same pretend relay as [state].
+  Future<Threads> friend(WidgetTester t, LoopbackHub hub, String avatar) async {
+    final secret = randomBytes(32);
+    late Threads f;
+    await t.runAsync(() async {
+      await state.addContact(PairResult(Uint8List.fromList(secret), 0, '000000'), avatar);
+      f = Threads(hub.connect(), MemoryThreadStore());
+      await f.open();
+      await f.add('me', secret, 1);
+    });
+    addTearDown(f.dispose);
+    return f;
+  }
+
+  Future<LoopbackHub> online(WidgetTester t) async {
+    final hub = LoopbackHub();
+    await both(t, state.connectTo(hub.connect()));
+    return hub;
+  }
+
+  Future<void> unlock(WidgetTester t) async {
+    await enter(t, '123456');
+    await settle(t, () => state.gate == Gate.open && state.chats != null);
+  }
+
+  Future<void> openChat(WidgetTester t, String id) async {
+    await t.tap(find.byKey(ValueKey(id)));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 700));
   }
 
   Future<void> finish(WidgetTester t) async {
@@ -107,35 +154,33 @@ void main() {
     await t.pump(const Duration(seconds: 30));
   }
 
-  testWidgets('set a PIN, practise a conversation, end', (t) async {
+  testWidgets('set a PIN, practise a chat, leave', (t) async {
     await start(t);
     await shot(t, '1-setup');
     await setUpPin(t, tutorial: true);
     await shot(t, '2-tutorial');
     expect(state.data.newcomer, isTrue);
-    await t.tap(find.text('Try a Conversation'));
-    for (var i = 0; i < 8; i++) {
-      await t.pump(const Duration(milliseconds: 100));
-    }
-    expect(find.text('Calling…'), findsOneWidget);
-    await shot(t, '3-calling');
-    await settle(t, () => state.active!.state == CallState.live);
+    await t.tap(find.text('Try a Chat'));
+    await settle(t, () => find.byType(ThreadScreen).evaluate().isNotEmpty);
+    Thread chat() => state.chatsOf(practiceId)![practiceId]!;
+    await settle(t, () => chat().messages.isNotEmpty);
     await t.enterText(find.byType(CupertinoTextField), 'hello there');
     await t.tap(icon('Send'));
-    await settle(t, () => state.active!.conversation!.messages.length >= 3);
+    await settle(t, () => chat().messages.length >= 3);
     expect(find.text('hello there'), findsOneWidget);
+    expect(find.text('Delivered'), findsOneWidget);
+    expect(state.data.quota.remaining(DateTime.now()), 100, reason: 'practice is free');
     await shot(t, '4-chat');
-    await t.tap(find.text('End'));
-    await t.pump(const Duration(milliseconds: 500));
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
+    expect(state.chatsOf(practiceId), isNull);
     // Practice is gone from home, and stays gone, but is in Settings.
     expect(icon('Add'), findsOneWidget);
     expect(find.text('Nobody Here Yet'), findsOneWidget);
-    expect(find.byKey(const ValueKey(practiceId)), findsNothing);
     await shot(t, '2b-home');
     state.lock();
     await t.pump();
-    await enter(t, '123456');
-    await settle(t, () => state.gate == Gate.open);
+    await unlock(t);
     expect(find.text('Nobody Here Yet'), findsOneWidget);
     await t.tap(icon('Settings'));
     await t.pumpAndSettle();
@@ -143,9 +188,80 @@ void main() {
     await t.tap(find.text('Tutorial'));
     await t.pumpAndSettle();
     expect(find.text('Skip'), findsNothing);
-    await t.tap(find.text('Try a Conversation'));
-    await t.pump(const Duration(milliseconds: 500));
-    await settle(t, () => state.active!.state == CallState.live);
+    await t.tap(find.text('Try a Chat'));
+    await settle(t, () => find.byType(ThreadScreen).evaluate().isNotEmpty);
+    await finish(t);
+  });
+
+  testWidgets('chats wait, arrive, are saved and can disappear', (t) async {
+    await start(t);
+    await setUpPin(t);
+    final hub = await online(t), fox = await friend(t, hub, '🦊');
+    final id = state.contacts.single.id;
+    await t.runAsync(() => fox.sendText(fox['me']!, 'Are you around?'));
+    await settle(t, () => state.chats!.unread == 1);
+    expect(find.text('Are you around?'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    await shot(t, '3-list');
+    await openChat(t, id);
+    await settle(t, () => state.chats!.unread == 0);
+    await t.enterText(find.byType(CupertinoTextField), 'Always');
+    await t.tap(icon('Send'));
+    await settle(t, () => find.text('Delivered').evaluate().isNotEmpty);
+    expect(fox['me']!.last!.text, 'Always');
+    expect(hub.waiting, isEmpty, reason: 'the relay has forgotten it');
+    expect(state.data.quota.remaining(DateTime.now()), 99);
+
+    // Away: it waits, also while this app is closed.
+    await t.runAsync(() async => fox.dispose());
+    await t.enterText(find.byType(CupertinoTextField), 'See you at nine');
+    await t.tap(icon('Send'));
+    await settle(t, () => find.text('Sent').evaluate().isNotEmpty);
+    expect(hub.waiting, hasLength(1));
+    await shot(t, '5-sent');
+    state.lock();
+    await t.pumpAndSettle();
+    expect(find.text('See you at nine'), findsNothing);
+    await unlock(t);
+    expect(find.text('You: See you at nine'), findsOneWidget);
+    await openChat(t, id);
+    expect(find.text('Are you around?'), findsOneWidget);
+
+    await t.tap(find.bySemanticsLabel('Chat details'));
+    await t.pumpAndSettle();
+    await shot(t, '5b-details');
+    await t.tap(find.text('Disappearing Messages'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('1 hour'));
+    await settle(t, () => state.chats![id]!.timer == const Duration(hours: 1));
+    await shot(t, '5c-timer');
+    final nav = t.state<NavigatorState>(find.byType(Navigator).first)..pop();
+    await t.pumpAndSettle();
+    expect(find.text('1 hour'), findsOneWidget);
+    await t.tap(find.text('Remove'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Remove').last);
+    await settle(t, () => state.contacts.isEmpty);
+    await t.pumpAndSettle();
+    expect(nav.canPop(), isFalse);
+    expect(find.text('Nobody Here Yet'), findsOneWidget);
+    await finish(t);
+  });
+
+  testWidgets('too much waiting is refused, and says what helps', (t) async {
+    await start(t);
+    await setUpPin(t);
+    await t.runAsync(() => state.addContact(PairResult(randomBytes(32), 0, '000000'), '🦊'));
+    final chat = state.chats![state.contacts.single.id]!;
+    String? e;
+    await t.runAsync(() async {
+      for (var i = 0; i < WaitLimits.free.messages; i++) {
+        expect(await state.sendText(chat, '$i'), isNull);
+      }
+      e = await state.sendText(chat, 'more');
+    });
+    expect(e, contains('instantchat Plus'));
+    expect(state.data.quota.remaining(DateTime.now()), 50, reason: 'refused ones do not count');
     await finish(t);
   });
 
@@ -187,18 +303,18 @@ void main() {
     CupertinoSwitch ultra() => t.widget(find.byType(CupertinoSwitch));
     // Only offered when the relay has an onion address.
     expect(ultra().onChanged, isNull);
-    await t.runAsync(() => state.setRelay('ws://${'a' * 56}.onion/s1#${'K' * 43}'));
+    await both(t, state.setRelay('ws://${'a' * 56}.onion/s1#${'K' * 43}'));
     await t.pump();
     expect(state.status, 'This relay needs Ultra Secure');
     expect(ultra().onChanged, isNotNull);
-    await t.runAsync(() => state.setUltra(true));
+    await both(t, state.setUltra(true));
     await t.pump();
     expect(state.status, 'Connecting through Tor…');
-    await t.runAsync(() => state.setRelay('192.168.1.20'));
+    await both(t, state.setRelay('192.168.1.20'));
     expect(state.online, isFalse);
     expect(state.status, 'This relay does not support Ultra Secure');
-    await t.runAsync(() => state.setRelay(null));
-    await t.runAsync(() => state.setUltra(false));
+    await both(t, state.setRelay(null));
+    await both(t, state.setUltra(false));
     await t.pump();
     await shot(t, '7-settings');
     await t.tap(find.byType(CupertinoNavigationBarBackButton));
@@ -233,76 +349,74 @@ void main() {
   testWidgets('group: invite two people and talk', (t) async {
     await start(t);
     await setUpPin(t);
-    final a = randomBytes(32), b = randomBytes(32);
-    final hub = LoopbackHub();
-    await t.runAsync(() async {
-      await state.addContact(PairResult(a, 0, '000000'), '🦊');
-      await state.addContact(PairResult(b, 0, '000000'), '🐳');
-      state.connectTo(hub.connect());
-    });
-    final guests = [
-      for (final s in [a, b]) Messenger(hub.connect())..setContacts({'h': PairKeys(s, 1)})
-    ];
+    final hub = await online(t);
+    final guests = [await friend(t, hub, '🦊'), await friend(t, hub, '🐳')];
     await t.pump(const Duration(milliseconds: 100));
     await t.tap(icon('Add'));
     await t.pumpAndSettle();
     await t.tap(find.text('New Group'));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(ValueKey(state.contacts[0].id)));
-    await t.tap(find.byKey(ValueKey(state.contacts[1].id)));
+    await t.tap(find.byKey(ValueKey(state.contacts[0].id)).last);
+    await t.tap(find.byKey(ValueKey(state.contacts[1].id)).last);
     await t.pump();
     await shot(t, '10-group-pick');
-    await t.tap(find.text('Start'));
-    await t.pump(const Duration(milliseconds: 500));
-    await shot(t, '12-group-calling');
-    guests[0].accept();
-    await settle(t, () => state.active!.state == CallState.live);
-    expect(find.text('Waiting for 1 more'), findsOneWidget);
-    guests[1].accept();
-    await settle(t, () => state.active!.conversation!.others.length == 2);
-    guests[0].conversation!.sendText('Is everyone here?');
-    guests[1].conversation!.sendText('I am. Where are we meeting?');
-    expect(state.sendText('By the river, at nine'), isNull);
+    await t.tap(find.text('Create'));
+    await settle(t, () => find.byType(ThreadScreen).evaluate().isNotEmpty);
+    final group = state.chats!.list.firstWhere((g) => g.isGroup);
+    await settle(t, () => guests.every((g) => g[group.id] != null));
+    await t.runAsync(() async {
+      await guests[0].sendText(guests[0][group.id]!, 'Is everyone here?');
+      await guests[1].sendText(guests[1][group.id]!, 'I am. Where are we meeting?');
+      expect(await state.sendText(group, 'By the river, at nine'), isNull);
+    });
     // Never in groups, not even for people it is allowed with.
     for (final p in state.contacts) {
       p.nudity = true;
     }
-    expect(state.allowsNudity(state.active!.conversation!), isFalse);
-    expect(state.askAboutNudity(state.active!.conversation!), isNull);
-    for (final m in [...guests, state.active!]) {
-      await settle(t, () => m.conversation!.messages.length == 3);
+    expect(state.allowsNudity(state.contactOf(group)), isFalse);
+    expect(state.askAboutNudity(state.contactOf(group)), isNull);
+    for (final g in [...guests, state.chats!]) {
+      await settle(t, () => g[group.id]!.messages.where((m) => m.kind == ChatKind.text).length == 3);
     }
-    // Neither guest has met the other, so the host's phone passed this on.
-    expect(guests[1].conversation!.messages.map((m) => m.text), contains('Is everyone here?'));
-    expect(guests[1].conversation!.others, [0, 1]);
+    // Neither guest has met the other.
+    expect(guests[1][group.id]!.messages.map((m) => m.text), contains('Is everyone here?'));
     expect(find.text('Is everyone here?'), findsOneWidget);
     await shot(t, '11-group-chat');
-    guests[0].hangUp();
+    final nav = t.state<NavigatorState>(find.byType(Navigator).first)..popUntil((r) => r.isFirst);
+    await t.pumpAndSettle();
+    await shot(t, '12-group-list');
+    unawaited(nav.push(CupertinoPageRoute<void>(builder: (_) => ThreadScreen(group.id))));
+    await t.pumpAndSettle();
+    await t.runAsync(() => guests[0].remove(guests[0][group.id]!));
     await settle(t, () => find.text('left').evaluate().isNotEmpty);
-    for (final g in guests) {
-      unawaited(g.dispose());
-    }
+    await t.pumpAndSettle();
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
     await finish(t);
   });
 
-  testWidgets('leaving the app locks it and ends the conversation', (t) async {
+  testWidgets('leaving the app locks it and closes the chats', (t) async {
     await start(t);
     await setUpPin(t);
-    state.call(practiceId);
-    await settle(t, () => state.active!.state == CallState.live);
-    final c = state.active!.conversation!..sendText('secret');
+    final hub = await online(t);
+    await friend(t, hub, '🦊');
+    await t.pump();
+    final id = state.contacts.single.id;
+    await openChat(t, id);
+    expect(state.viewing, id);
+    await t.runAsync(() => state.sendText(state.chats![id]!, 'secret'));
     for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
       t.binding.handleAppLifecycleStateChanged(s);
     }
     await t.pump();
-    expect(c.ended, isTrue);
-    expect(c.messages, isEmpty);
+    expect(state.chats, isNull);
     expect(state.gate, Gate.locked);
     for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
       t.binding.handleAppLifecycleStateChanged(s);
     }
-    await t.pump();
+    await t.pumpAndSettle();
     expect(find.text('Enter your PIN'), findsOneWidget);
+    expect(find.text('secret'), findsNothing);
     await finish(t);
   });
 
@@ -311,6 +425,7 @@ void main() {
     await setUpPin(t);
     await t.runAsync(() async {
       await state.addContact(PairResult(randomBytes(32), 0, '000000'), '🦊');
+      await state.sendText(state.chats!.list.single, 'secret');
       expect(await state.setDuressPin('999999'), isTrue);
     });
     state.lock();
@@ -318,7 +433,9 @@ void main() {
     await enter(t, '000000');
     await settle(t, () => find.text('Wrong PIN').evaluate().isNotEmpty);
     await enter(t, '999999');
-    await settle(t, () => state.gate == Gate.open);
+    await settle(t, () => state.gate == Gate.open && state.chats != null);
+    expect(stores, hasLength(2), reason: 'a new key, which does not open the old chats');
+    expect(state.chats!.list, isEmpty);
     expect(find.text('Skip'), findsNothing, reason: 'a welcome would show that everything was erased');
     expect(find.text('Nobody Here Yet'), findsOneWidget);
     expect(state.contacts, isEmpty);
@@ -364,34 +481,25 @@ void main() {
     await finish(t);
   });
 
-  testWidgets('a photo can be opened again, and is wiped with the conversation', (t) async {
+  testWidgets('a photo can be opened again, until it is deleted', (t) async {
     await start(t);
     await setUpPin(t);
-    state.call(practiceId);
-    await settle(t, () => state.active!.state == CallState.live);
-    // The practice contact has no camera, so play its part from here.
-    final hub = LoopbackHub(), secret = randomBytes(32);
-    final me = Messenger(hub.connect())..setContacts({'x': PairKeys(secret, 0)});
-    final other = Messenger(hub.connect())..setContacts({'x': PairKeys(secret, 1)});
-    me.call('x');
-    await settle(t, () => other.state == CallState.incoming);
-    other.accept();
-    await settle(t, () => me.state == CallState.live);
+    final hub = await online(t), fox = await friend(t, hub, '🦊');
+    await t.pump();
     final png = (await t.runAsync(() async {
       final r = ui.PictureRecorder();
       Canvas(r).drawColor(const Color(0xFFFF8800), BlendMode.src);
       final img = await r.endRecording().toImage(30, 40);
       return (await img.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
     }))!;
-    expect(other.conversation!.sendMedia(MediaKind.photo, png), isTrue);
-    await settle(t, () => me.conversation!.messages.any((m) => m.media?.state == MediaState.ready));
-    final bytes = me.conversation!.openMedia(me.conversation!.messages.last)!;
     await t.runAsync(prepareLook);
-    final nav = t.state<NavigatorState>(find.byType(Navigator).first);
-    var checks = 0;
+    final chat = state.chats!.list.single;
+    await openChat(t, chat.id);
+    await t.runAsync(() => fox.sendMedia(fox['me']!, MediaKind.photo, png));
+    await settle(t, () => find.text('Tap to view photo').evaluate().isNotEmpty);
     for (var i = 0; i < 2; i++) {
-      unawaited(nav.push(CupertinoPageRoute<void>(
-          builder: (_) => MediaScreen(MediaKind.photo, bytes, checked: checks > 0, onChecked: () => checks++))));
+      expect(chat.last!.checked, i > 0);
+      await t.tap(find.text('Tap to view photo'));
       await settle(t, () => find.byType(RawImage).evaluate().any((e) => (e.widget as RawImage).image?.width == 30));
       await t.pump(const Duration(seconds: 60));
       expect(find.byType(MediaScreen), findsOneWidget);
@@ -400,74 +508,63 @@ void main() {
       await t.pump(const Duration(seconds: 1));
       expect(find.byType(MediaScreen), findsNothing);
     }
-    expect(checks, 1);
-    expect(bytes, png);
-    me.hangUp();
-    expect(bytes.every((b) => b == 0), isTrue);
-    me.dispose();
-    other.dispose();
+    expect(stores.values.single.media, hasLength(1));
+    await t.longPress(find.text('Tap to view photo'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Delete on This Phone'));
+    await settle(t, () => chat.messages.isEmpty);
+    expect(stores.values.single.media, isEmpty);
     await finish(t);
   });
 
   testWidgets('allowing nudity is asked once, private, and never for right now', (t) async {
     await start(t);
     await setUpPin(t);
-    final secret = randomBytes(32), hub = LoopbackHub();
-    await t.runAsync(() => state.addContact(PairResult(secret, 0, '000000'), '🦊'));
-    state.connectTo(hub.connect());
-    final other = Messenger(hub.connect())..setContacts({'me': PairKeys(secret, 1)});
-    final fox = state.contacts.single;
-    Future<Conversation> talk() async {
-      other.call('me');
-      await settle(t, () => state.active?.state == CallState.incoming);
-      state.active!.accept();
-      await settle(t, () => state.active?.state == CallState.live && other.state == CallState.live);
-      // The other side needs the new secret for next time.
-      return state.active!.conversation!;
-    }
-
-    var c = await talk();
+    final hub = await online(t);
+    await friend(t, hub, '🦊');
+    var fox = state.contacts.single;
+    final chat = state.chats!.list.single;
     expect(fox.nudity, isNull);
-    expect(state.allowsNudity(c), isFalse);
+    expect(state.allowsNudity(fox), isFalse);
 
     // A blocked photo offers the choice, with blocking as the main button.
     final bytes = File('test/painting.jpg').readAsBytesSync();
     await t.runAsync(prepareLook);
     unawaited(t.state<NavigatorState>(find.byType(Navigator).first).push(CupertinoPageRoute<void>(
         builder: (_) => MediaScreen(MediaKind.photo, bytes,
-            onRefused: () => wipe(bytes), allow: state.allowsNudity(c), ask: () => state.askAboutNudity(c)))));
+            onRefused: () => wipe(bytes), allow: state.allowsNudity(fox), ask: () => state.askAboutNudity(fox)))));
     await settle(t, () => find.text('Photo Blocked').evaluate().isNotEmpty);
     expect(find.text('Keep Blocking'), findsOneWidget);
     await shot(t, '17-blocked');
     // Just closing it means no, and it is never asked again.
     expect(fox.nudity, isFalse);
-    expect(state.askAboutNudity(c), isNull);
+    expect(state.askAboutNudity(fox), isNull);
     await t.tap(find.text('Other Options'));
     await t.pump(const Duration(milliseconds: 600));
     await t.pump(const Duration(milliseconds: 600));
     await shot(t, '18-nudity');
-    final sent = c.messages.length;
     await t.tap(find.text('I Am 18 or Over, Allow'));
     await t.pump(const Duration(milliseconds: 600));
     await t.pump(const Duration(milliseconds: 600));
     expect(fox.nudity, isTrue);
     expect(bytes.every((b) => b == 0), isTrue, reason: 'still deleted');
-    expect(state.allowsNudity(c), isFalse, reason: 'not in this conversation');
-    expect(c.messages.length, sent, reason: 'nobody is told');
-
-    state.active!.hangUp();
-    await settle(t, () => state.active?.state != CallState.live && other.state != CallState.live);
-    final keys = fox.keys;
-    other.setContacts({'me': PairKeys(keys.secret, 1)});
-    c = await talk();
+    expect(chat.all, isEmpty, reason: 'nobody is told');
     expect(fox.nudityFrom, isNotNull, reason: 'this phone cannot ask Apple');
-    expect(state.allowsNudity(c), isFalse, reason: 'a day has not passed');
     fox.nudityFrom = DateTime.now().subtract(const Duration(minutes: 1));
-    expect(state.allowsNudity(c), isTrue, reason: 'the day has passed');
+    expect(state.allowsNudity(fox), isFalse, reason: 'not before unlocking again');
+    await t.runAsync(() => state.setAvatar(fox, '🐺')); // Saves.
+
+    state.lock();
+    await t.pumpAndSettle();
+    await unlock(t);
+    fox = state.contacts.single;
+    expect(state.allowsNudity(fox), isTrue, reason: 'the day has passed');
+    fox.nudityFrom = DateTime.now().add(const Duration(hours: 1));
+    expect(state.allowsNudity(fox), isFalse, reason: 'a day has not passed');
+    fox.nudityFrom = null;
     // Turning it off counts at once.
     await t.runAsync(() => state.setNudity(fox, false));
-    expect(state.allowsNudity(c), isFalse);
-    other.dispose();
+    expect(state.allowsNudity(fox), isFalse);
     await finish(t);
   });
 
@@ -487,10 +584,12 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(ValueKey(p.id)));
       await t.pumpAndSettle();
+      await t.tap(find.bySemanticsLabel('Chat details'));
+      await t.pumpAndSettle();
     }
 
     Future<void> back() async {
-      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      t.state<NavigatorState>(find.byType(Navigator).first).popUntil((r) => r.isFirst);
       await t.pumpAndSettle();
     }
 
@@ -544,16 +643,19 @@ void main() {
   testWidgets('sending a photo shows its progress and counts once', (t) async {
     await start(t);
     await setUpPin(t);
-    state.call(practiceId);
-    await settle(t, () => state.active!.state == CallState.live);
-    final photo = randomBytes(60000);
-    expect(state.sendMedia(MediaKind.photo, photo), isNull);
+    final hub = await online(t);
+    await friend(t, hub, '🦊');
+    await t.pump();
+    final chat = state.chats!.list.single;
+    await openChat(t, chat.id);
+    final photo = randomBytes(390000);
+    await t.runAsync(() async => expect(await state.sendMedia(chat, MediaKind.photo, photo), isNull));
     expect(photo.every((b) => b == 0), isTrue);
-    await t.pump(const Duration(milliseconds: 100));
-    expect(find.textContaining('Sending photo'), findsOneWidget);
-    await settle(t, () => find.text('Photo delivered').evaluate().isNotEmpty);
+    await settle(t, () => find.textContaining('Sending photo').evaluate().isNotEmpty);
+    await settle(t, () => find.text('Delivered').evaluate().isNotEmpty);
+    expect(state.data.quota.remaining(DateTime.now()), 99);
     await shot(t, '13-photo');
-    expect(state.sendMedia(MediaKind.video, Uint8List(maxVideoBytes + 1)), contains('too large'));
+    expect(await state.sendMedia(chat, MediaKind.video, Uint8List(maxVideoBytes + 1)), contains('too large'));
     await finish(t);
   });
 
@@ -624,7 +726,7 @@ void main() {
     });
   });
 
-  testWidgets('a jailbroken phone is locked out, even mid-conversation', (t) async {
+  testWidgets('a jailbroken phone is locked out, even in a chat', (t) async {
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     const ch = MethodChannel('vibeinstantchat/integrity');
     var found = <String>[];
@@ -632,14 +734,13 @@ void main() {
     addTearDown(() => m.setMockMethodCallHandler(ch, null));
     await start(t);
     await setUpPin(t);
-    state.call(practiceId);
-    await settle(t, () => state.active!.state == CallState.live);
+    await t.runAsync(state.practise);
     found = ['injected code evil.dylib'];
     await t.pump(const Duration(seconds: 31));
     await t.pump(const Duration(milliseconds: 100));
     expect(find.text('This Phone Is Not Safe'), findsOneWidget);
     expect(find.textContaining('evil.dylib'), findsOneWidget);
-    expect(state.active, isNull);
+    expect((state.chats, state.chatsOf(practiceId)), (null, null));
     await shot(t, '16-unsafe');
     await finish(t);
   });

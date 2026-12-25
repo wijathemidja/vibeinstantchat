@@ -20,12 +20,12 @@ const _rules = [
   (
     'Photos and videos are checked on your phone',
     'Before one is sent or opened, your phone looks for nudity and sexual content and blocks it. Two adults can '
-        'each allow it with each other. Nobody is told what you chose, and you never have to. Nothing is uploaded, '
-        'saved or reported. The check can miss things and can block things by mistake.',
+        'each allow it with each other. Nobody is told what you chose, and you never have to. Nothing about it is uploaded '
+        'or reported. The check can miss things and can block things by mistake.',
   ),
   (
     'If someone sends you something harmful',
-    'End the conversation, open their page and tap Remove. They cannot reach you again unless you meet and add '
+    'Tap their picture at the top of the chat, then Remove. They cannot reach you again unless you meet and add '
         'them. If a child is in danger, call the police. You can report sexual images of children to the hotline '
         'for your country, listed at inhope.org.',
   ),

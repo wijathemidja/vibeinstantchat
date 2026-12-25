@@ -1,13 +1,13 @@
 # Architecture
 
-instantchat is a fork of minute. Its key labels and Bluetooth ids are different on purpose, so the two can never pair or talk: a minute user's messages must not end up in an app that keeps them longer. Only the connection to the relay is the same, so one relay can serve both.
+instantchat is a fork of minute. Its key labels and Bluetooth ids are different on purpose, so the two can never pair or talk: a minute user's messages must not end up in an app that keeps them longer. Only the connection to the relay is the same, so this relay can serve both. minute's own relay cannot serve instantchat, because it does not hold messages.
 
 ## Main decisions
 
 | Decision | Why |
 |---|---|
 | Flutter | One codebase; all UI is identical on both platforms |
-| Own Go relay, not Supabase | Supabase is a database with request logs. The relay has no storage at all, and the same binary serves self-hosters |
+| Own Go relay, not Supabase | Supabase is a database with request logs. The relay keeps nothing on disk, and the same binary serves self-hosters |
 | Bluetooth pairing, not NFC | iOS does not let ordinary apps exchange data with another phone over NFC |
 | ML-KEM-1024, no elliptic curves | Requested. See the trade-off in [SECURITY.md](SECURITY.md) |
 | C libraries through FFI | mlkem-native and Monocypher are established constant-time code; nothing is hand-written |
@@ -24,35 +24,53 @@ Both derive a 256-bit **pair secret** and a six-digit code that people compare a
 
 ## Rotating ids
 
-There are no user ids. Phones listen on mailboxes computed like authenticator codes: `KDF(shared key, time period)`. Ring mailboxes change every 15 minutes and conversation mailboxes every minute. Only the paired phones can compute them. Knowing the current id is the only credential the relay needs, so there is nothing to log in to.
-
-## Starting a conversation
-
-| Step | Contents (encrypted under the pair secret) |
-|---|---|
-| Ring | conversation id, time, fresh public key |
-| Accept | ciphertext to that key, second fresh public key |
-| Confirm | ciphertext to the second key, proof of the derived key |
-
-The conversation key mixes both fresh ML-KEM secrets with the pair secret. An attacker has to break both. Decline and cancel frames look the same as the rest.
-
-Each conversation also produces the next pair secret, so a stolen one is useless after the pair's next two conversations. A phone keeps the secret of the last conversation it held as well as the new one, and a caller rings under both. If one phone fails to save the new secret, they meet on the older one, so they cannot drift apart. No clock is involved.
+There are no user ids. Phones listen on mailboxes computed like authenticator codes: `KDF(shared key, time period)`. Each person's mailbox changes every day, and a phone listens to the last eight days so that nothing which waited is missed. Only the paired phones can compute them. Knowing the current id is the only credential the relay needs, so there is nothing to log in to.
 
 ## Messages
 
-A double ratchet with ML-KEM in place of Diffie-Hellman. Every message has its own key, deleted after use. Each change of speaker mixes in a new ML-KEM secret, and a 15-second heartbeat keeps this going when nobody types. Headers are encrypted. Every frame is exactly 8192 bytes, so rings, messages and heartbeats are the same size.
+There is nothing to accept: once two people have paired, either can write at any time.
 
-Messages exist only in memory. They are dropped when either person ends, after 60 seconds of silence, or when the app is backgrounded.
+A double ratchet with ML-KEM in place of Diffie-Hellman. It starts from the pair secret, so both can write first, even at the same moment with the other phone off. Every message has its own key, deleted after use, and each reply mixes in a new ML-KEM secret. Until the first reply, keys are only as secret as the pair secret. Headers are encrypted. Every frame is exactly 8192 bytes.
+
+Before a frame is sent, the chat with its new ratchet state is saved, so a key is never used twice, even if the app is stopped.
+
+### People who are away
+
+`relay/wait.go` keeps frames in memory only:
+
+1. The sender leaves a frame in the other person's mailbox. The relay answers that it has it ("Sent").
+2. The other phone collects it, saves it, and only then confirms. The relay then forgets the frame, its mailbox and its key.
+3. The other phone sends an encrypted receipt the same way ("Delivered"), which is forgotten in turn.
+
+The relay hands out at most 32 unconfirmed frames at once, and repeats whatever was not confirmed when a phone returns. It gives a new random number at each start. A phone that sees a new number knows that everything waiting was lost, and sends again whatever has no receipt. Repeats are recognised by their id.
+
+| | Free | Plus |
+|---|---|---|
+| Waits for at most | 1 day | 7 days |
+| Messages waiting at once | 50 | 500 |
+| Photos and videos waiting at once | 20 MB | 100 MB |
+
+After that a message shows "Not delivered" and can be sent again. The phone enforces these limits, because the relay cannot know who paid. The relay has its own: 1024 frames per mailbox, and a total set with `-wait-memory`.
+
+### Saved chats
+
+Each chat is one file, encrypted under a random key that is kept in the vault, so only the PIN opens it. It is padded, its name says nothing, and it is replaced in one step. Photos and videos are kept as the encrypted frames they arrived in. The folder is left out of backups. The duress PIN, ten wrong PINs, Erase Everything and reinstalling destroy the key first and then the files.
+
+### Disappearing messages
+
+Either person can set a time, which both phones then use. Every message carries the time it was sent with. On the receiving phone it counts from when the message is read, on the sending phone from when it is delivered. Expired messages are also removed when the app opens.
 
 ## Groups
 
-A group is a star of the same one-to-one conversations. The host rings up to seven contacts, each gets their own encrypted link and ratchet, and the host's phone passes messages between them. Guests need not have met. Each person has a seat number that the host sets from the link a message arrived on, so guests cannot pose as each other. The group ends when the host leaves.
+Whoever makes a group gives every two members a secret of their own, through the chats they already have. From then on each phone sends to every other directly, so nobody has to be online for the others, and nobody can pose as someone else. At most eight people. The creator knows the first secret of every pair, so could read what two others write until they have both written; replies then replace it.
 
 ## Photos and videos
 
-Taken with the camera inside instantchat, not chosen from the library. The phone's camera can record only into a file, so that one file is read into memory and deleted at once; photos are redrawn, which drops where and how they were taken. From then on the bytes exist only in memory.
+Taken with the camera inside instantchat, not chosen from the library. The phone's camera can record only into a file, so that one file is read into memory and deleted at once; photos are redrawn, which drops where and how they were taken. From then on it is only ever stored encrypted.
 
-An item is cut into pieces that fill ordinary frames, so the relay cannot tell a piece from a message, though it can see a burst of frames. At most 40 pieces travel unconfirmed, lost ones are repeated, and all uploads together stay under the relay's rate limit. Both phones can open it until the conversation ends, when it is wiped. Beyond 2000 messages or 64 MB of photos and videos, the oldest go first. Videos play from memory (`AVAssetResourceLoader` on iPhone, `MediaDataSource` on Android). Limits: 400 KB for a photo, 4 MB and ten seconds for a video. Groups share photos only.
+An item is cut into pieces that fill ordinary frames, each encrypted under a random key made for that item, and left in a mailbox that follows from it. The relay cannot tell a piece from a message, though it can see a burst of frames. Text goes ahead of pieces. The message that names the item and its key is sent once all pieces have reached the relay. If the app is closed in between, it carries on where it was.
+
+Videos play from memory (`AVAssetResourceLoader` on iPhone, `MediaDataSource` on Android). Limits: 400 KB for a photo, 4 MB and ten seconds for a video. Groups share photos only.
 
 ### Nudity check
 
@@ -61,7 +79,7 @@ Both phones check every photo and video for nudity and sexual content: the sende
 - The model is [Marqo/nsfw-image-detection-384](https://huggingface.co/Marqo/nsfw-image-detection-384) (Apache-2.0), a small vision transformer. `tools/look_model.py` turns it into `app/assets/look.bin`, whose hash the app checks.
 - `packages/vibeinstantchat_crypto/src/look.c` runs it in plain C, so no machine learning library is needed and both systems get the same answer. It matches the original to within 0.002.
 - Photos are checked whole and as squares along the longer side. Videos are checked at about one random moment every 0.8 seconds, and refused if longer than eleven seconds. A picture that passed is not checked again when it is reopened.
-- The first time something is blocked in a conversation between two, that phone's owner can allow nudity with that one person. It is off unless both do so, starts with the next conversation, never applies in groups, and is asked once per person. What is blocked is always deleted. The other phone is never told.
+- The first time something is blocked in a chat between two, that phone's owner can allow nudity with that one person. It is off unless both do so, starts the next time the app is unlocked, never applies in groups, and is asked once per person. What is blocked is always deleted. The other phone is never told.
 - Before offering that choice, iPhones with iOS 26 or later ask Apple whether the person is 18 or over (Declared Age Range). Under 18, nudity is blocked with everyone and not offered again for half a year. Without an answer, and on Android and older iPhones, it rests on the person's own word and starts after 24 hours.
 - The limit is `lookLimit` in `app/lib/look.dart`.
 
@@ -71,7 +89,7 @@ Two one-off products, bought through Apple or Google. The app checks the store's
 
 ## Notifications
 
-iPhones close instantchat's connection in the background. Each contact pair derives a **bell** id that changes daily. A phone registers its Apple push token with the next 30 days of its bells; a caller sends the bell along with the ring. The relay notifies the phone only if it is not connected, at most every 20 seconds. The ring repeats for two minutes, long enough to open the app and enter the PIN. A wiped phone unregisters with iOS, so a duress PIN is not given away by later calls.
+iPhones close instantchat's connection in the background. Each contact pair derives a **bell** id that changes daily. A phone registers its Apple push token with the next 30 days of its bells; a sender sends the bell along with a message. The relay notifies the phone only if it is not connected, at most every 20 seconds. A wiped phone unregisters with iOS, so a duress PIN is not given away by later messages.
 
 ## Sealed connections
 
@@ -85,7 +103,7 @@ An optional setting. The app runs Tor inside itself (Arti, through the `tor` pac
 
 ## Vault
 
-Contacts, settings and the daily count are encrypted under a random key, wrapped by the PIN through Argon2id (64 MiB, 3 passes) and stored in the Keychain or Keystore, this device only. There are always two slots, so the data does not show whether a duress PIN exists. Four wrong PINs start growing delays; ten erase the vault. Delays are measured from when the phone started, not by its date, which anyone can change; a restart begins the wait again. A password can be used instead of a PIN. Entering the duress PIN runs the slow step once, like the main PIN.
+Contacts, settings, the key to the saved chats and the daily count are encrypted under a random key, wrapped by the PIN through Argon2id (64 MiB, 3 passes) and stored in the Keychain or Keystore, this device only. There are always two slots, so the data does not show whether a duress PIN exists. Four wrong PINs start growing delays; ten erase the vault. Delays are measured from when the phone started, not by its date, which anyone can change; a restart begins the wait again. A password can be used instead of a PIN. Entering the duress PIN runs the slow step once, like the main PIN.
 
 iPhones keep the Keychain when an app is deleted. A marker file, deleted with the app, tells a new install to erase what the old one left. That happens when instantchat is next opened, not when it is deleted.
 

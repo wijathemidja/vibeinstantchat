@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:bluez/bluez.dart';
 import 'package:vibeinstantchat_core/vibeinstantchat_core.dart';
+import 'package:vibeinstantchat_crypto/vibeinstantchat_crypto.dart';
 
 const usage = '''
 Lets this PC act as the second phone, for testing instantchat.
@@ -43,6 +44,7 @@ Future<void> main(List<String> args) async {
         await onionChat(file, Directory('$data/vibeinstantchat-pc-peer'));
       case 'forget':
         if (file.existsSync()) file.deleteSync();
+        await FileThreadStore.clear(chats(file));
         print('Forgotten.');
       default:
         print(usage);
@@ -178,29 +180,24 @@ Future<PairResult> exchange(BlueZGattCharacteristic ch) async {
   }
 }
 
-/// Test keys are stored unencrypted, readable only by this user.
+/// The key to the saved chat is stored unencrypted, readable only by this user.
 Future<void> save(File file, PairResult r) async {
   await file.parent.create(recursive: true);
   if (file.existsSync()) file.deleteSync();
+  await FileThreadStore.clear(chats(file));
   file.createSync();
   final chmod = await Process.run('chmod', ['600', file.path]);
   if (chmod.exitCode != 0) throw 'Could not protect ${file.path}';
-  store(file, PairKeys(r.secret, r.role));
+  final key = randomBytes(32);
+  file.writeAsStringSync(jsonEncode({'key': base64.encode(key)}));
+  await chats(file).create();
+  final app = Threads(NoRelay(), FileThreadStore(chats(file), key));
+  await app.open();
+  await app.add('phone', r.secret, r.role);
+  await app.dispose();
 }
 
-/// Written next to the file and moved over it, so a crash leaves a whole file.
-void store(File file, PairKeys k) {
-  final next = File('${file.path}.new');
-  if (next.existsSync()) next.deleteSync();
-  next.createSync();
-  if (Process.runSync('chmod', ['600', next.path]).exitCode != 0) throw 'Could not protect ${next.path}';
-  next.writeAsStringSync(jsonEncode({
-    'secret': base64.encode(k.secret),
-    'role': k.role,
-    if (k.previous != null) 'previous': base64.encode(k.previous!.secret),
-  }));
-  next.renameSync(file.path);
-}
+Directory chats(File file) => Directory('${file.path}.chats');
 
 /// Runs the relay from this repository on the home network only.
 Future<void> lanChat(File file) async {
@@ -295,27 +292,18 @@ Future<void> onionChat(File file, Directory data) async {
   });
 }
 
-/// Reports a photo or video as it moves. Received ones are opened at once, in
-/// ffplay if it is installed, from a file in memory that is then deleted.
-Future<void> watchMedia(Conversation c, Message m) async {
-  final media = m.media!, name = media.kind.name;
-  while (media.state == MediaState.moving) {
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-    if (c.ended) return;
-  }
-  if (m.mine) {
-    print('* $name ${media.state == MediaState.failed ? 'not sent' : 'delivered'}');
-    return;
-  }
-  final bytes = c.openMedia(m);
-  if (bytes == null) return print('* $name did not arrive');
+/// Opens a photo or video in ffplay if it is installed, from a file in memory
+/// that is then deleted.
+Future<void> show(Threads app, ChatMessage m) async {
+  final name = m.mediaKind.name, bytes = await app.openMedia(m);
+  if (bytes == null) return print('* $name could not be opened');
   print('phone: [$name, ${bytes.length ~/ 1024} KB]');
   final dir = Directory('/dev/shm').createTempSync('vibeinstantchat-');
   try {
     final f = File('${dir.path}/$name')..writeAsBytesSync(bytes);
     await Process.run('ffplay', [
       '-loglevel', 'quiet', '-window_title', 'instantchat', '-x', '480', //
-      if (media.kind == MediaKind.video) '-autoexit' else ...['-loop', '0'], '-t', '10', f.path,
+      if (m.mediaKind == MediaKind.video) '-autoexit' else ...['-loop', '0'], '-t', '10', f.path,
     ]).timeout(const Duration(seconds: 12), onTimeout: () => ProcessResult(0, 0, '', ''));
   } on ProcessException {
     print('  (install ffmpeg to see it)');
@@ -326,71 +314,67 @@ Future<void> watchMedia(Conversation c, Message m) async {
 
 Future<void> chat(File file, RelayAddress link, {int? torPort}) async {
   if (!file.existsSync()) throw 'Not paired yet. Run: dart run pc_peer pair';
-  final j = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+  final key = (jsonDecode(file.readAsStringSync()) as Map<String, dynamic>)['key'] as String?;
+  if (key == null) throw 'Paired with an older version. Remove the PC on the phone and pair again.';
   final relay = WebSocketRelay(link, torPort: torPort == null ? null : () async => torPort);
-  final role = j['role'] as int, old = j['previous'] as String?;
-  late final Messenger m;
-  m = Messenger(relay, onNewSecret: (_, used, next) {
-    final k = PairKeys(next, role, previous: PairKeys(used.secret, role));
-    store(file, k);
-    m.setContacts({'phone': k});
-  });
-  m.setContacts({
-    'phone': PairKeys(base64.decode(j['secret'] as String), role,
-        previous: old == null ? null : PairKeys(base64.decode(old), role))
-  });
-  print('Commands: /call  /end  /photo FILE  /video FILE  /quit. Calls from the phone are accepted automatically.');
   relay.online.listen((on) => print(on ? '* relay connected' : '* relay lost, retrying'));
+  await chats(file).create();
+  final app = Threads(relay, FileThreadStore(chats(file), base64.decode(key)));
+  await app.open();
+  var to = app['phone'];
+  if (to == null) throw 'Not paired yet. Run: dart run pc_peer pair';
+  print('Type to send. Commands: /photo FILE  /video FILE  /group (switch to the newest group)  '
+      '/phone (switch back)  /quit');
 
-  var last = m.state;
-  var seen = -1;
-  Conversation? live;
-  m.changes.listen((_) {
-    if (m.state == last) return;
-    last = m.state;
-    print('* ${last.name}${m.isGroup ? ' (group)' : ''}');
-    if (last == CallState.incoming) m.accept();
-    final c = m.conversation;
-    if (c != null && !identical(c, live)) {
-      live = c;
-      seen = -1;
-      c.changes.listen((_) {
-        for (final x in c.messages.where((x) => x.id > seen)) {
-          seen = x.id;
-          if (x.media != null) {
-            unawaited(watchMedia(c, x));
-            continue;
-          }
-          if (!x.mine) print('${c.group && x.seat != 0 ? 'guest ${x.seat}' : 'phone'}: ${x.text}');
+  // What was there before is not shown again.
+  final seen = {for (final t in app.list) for (final m in t.messages) if (m.read && m.complete) m.id};
+  final states = <String, ChatState>{};
+  void look() {
+    for (final t in app.list) {
+      for (final m in t.messages) {
+        if (m.mine) {
+          final s = m.state(DateTime.now()), before = states[m.id];
+          states[m.id] = s;
+          if (before != null && before != s) print('* ${m.isMedia ? m.mediaKind.name : 'message'} ${s.name}');
+        } else if (m.complete && seen.add(m.id)) {
+          final who = t.isGroup ? 'group, ${m.seat}' : 'phone';
+          m.isMedia ? unawaited(show(app, m)) : print('$who: ${m.text}');
         }
-      });
+      }
+      if (t.unread > 0) app.markRead(t);
     }
-  });
+  }
+
+  look();
+  app.changes.listen((_) => look());
 
   await for (final line in stdin.transform(utf8.decoder).transform(const LineSplitter())) {
+    var result = SendResult.ok;
     switch (line.trim()) {
       case '':
         break;
       case '/quit':
-        await m.dispose();
-        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await app.dispose();
+        await relay.close();
         return;
-      case '/call':
-        if (!m.call('phone')) print('! already busy');
-      case '/end':
-        m.hangUp();
+      case '/phone':
+        to = app['phone'];
+      case '/group':
+        final g = app.list.where((t) => t.isGroup).firstOrNull;
+        g == null ? print('! no group') : to = g;
       case final l when l.startsWith('/photo ') || l.startsWith('/video '):
         final kind = l.startsWith('/photo ') ? MediaKind.photo : MediaKind.video;
         final f = File(l.substring(7).trim());
         if (!f.existsSync()) {
           print('! no such file');
-        } else if (f.lengthSync() > maxMediaBytes(kind)) {
-          print('! too large: at most ${maxMediaBytes(kind) ~/ 1024} KB');
-        } else if (!(m.conversation?.sendMedia(kind, f.readAsBytesSync()) ?? false)) {
-          print('! not sent');
+        } else if (!app.canSend(to!, kind)) {
+          print('! not possible here');
+        } else {
+          result = await app.sendMedia(to, kind, f.readAsBytesSync());
         }
       default:
-        if (!(m.conversation?.sendText(line) ?? false)) print('! not sent: no conversation');
+        result = await app.sendText(to!, line);
     }
+    if (result != SendResult.ok) print('! not sent: ${result.name}');
   }
 }

@@ -31,7 +31,7 @@ As far as the law allows, we are not responsible for anything people share or do
 
 Your phone checks photos and videos for nudity. The check can miss things and can block harmless ones, so do not rely on it. We are told nothing about the result.
 
-If someone sends you something harmful, end the conversation and remove them. If anyone is in danger, call the police.
+If someone sends you something harmful, tap their picture at the top of the chat and remove them. If anyone is in danger, call the police.
 
 ## Not for emergencies
 
@@ -39,14 +39,16 @@ instantchat cannot call emergency services and may not always work. Do not rely 
 
 ## What instantchat cannot promise
 
-Messages are deleted when a conversation ends, and instantchat makes copying hard, but nothing can stop another person from remembering, filming or repeating what you share. No app is perfectly secure. Think before you send.
+You can delete messages from your phone or have them disappear, and instantchat makes copying hard, but nothing can stop another person from remembering, filming or repeating what you share. No app is perfectly secure. Think before you send.
+
+A message that waits too long for someone who is away is not delivered. The app tells you when that happens.
 
 We cannot recover a lost PIN, people you have added or messages.
 
 ## Purchases
 
 - instantchat is free for 100 messages a day. Extras are optional.
-- instantchat Plus adds 100 more messages a day. The Icon & Colour Pack adds app icons and colours.
+- instantchat Plus adds 100 more messages a day, and lets more messages wait, for longer, for people who are away. The Icon & Colour Pack adds app icons and colours.
 - Each is paid for once. They are not subscriptions, and nothing renews.
 - You see the price, with any tax, before you pay. Apple or Google takes the payment under its own terms. We never see your name or card.
 - A purchase belongs to your Apple or Google account. Use Restore Purchases to get it back on a new phone. It cannot be moved between Apple and Google.

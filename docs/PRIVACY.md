@@ -15,17 +15,18 @@ Whoever provides this copy of instantchat, and whoever runs the relay it uses, a
 ## What stays on your phone
 
 - The people you add: a picture you choose and secret keys
+- Your chats, with their photos and videos, until you delete them or they disappear
 - Your settings, how many messages you sent today, and your choices about nudity
 - If Apple says you are under 18, a note of that, for about six months
 
-This is encrypted with your PIN and never backed up. Messages, photos and videos are kept only in memory, and are gone when the conversation ends. While you record, the camera needs a file for a moment, which is then deleted.
+This is encrypted with your PIN and never backed up. The people you write to have their own copy on their phones. While you record, the camera needs a file for a moment, which is then deleted.
 
 ## What a relay handles
 
 A relay passes encrypted messages between phones. It cannot read them.
 
 - Your internet address, while you are connected. Any internet service needs it to answer you. Turn on Ultra Secure to hide it.
-- Encrypted messages and changing mailbox numbers, only while passing them on
+- Encrypted messages and changing mailbox numbers. If the other person is away, a message waits until their phone has it, for at most a day, or a week if you have instantchat Plus. The relay then forgets it.
 - If notifications are on, a code from Apple for reaching your phone, with the changing numbers that may ring it. This lasts until you turn notifications off, the relay restarts, or your phone has not connected for 31 days.
 
 A relay keeps these in memory only. It writes no logs about you and has no database. The company whose computers it runs on can also see internet addresses.

@@ -18,7 +18,7 @@ Needs Flutter 3.50+, Go 1.26+ and a C compiler. Android also needs the SDK and N
 (cd app && flutter run --dart-define=VIBEINSTANTCHAT_RELAY=ws://10.0.2.2:8787/v1)   # Android emulator
 ```
 
-Unencrypted `ws://` works only for this device and private IPv4 addresses. The practice conversation (Settings, Tutorial) runs the full protocol inside one phone, which is how to test with a single iPhone and what App Review can use.
+Unencrypted `ws://` works only for this device and private IPv4 addresses. The practice chat (Settings, Tutorial) runs the full protocol inside one phone, which is how to test with a single iPhone and what App Review can use.
 
 ### A Linux PC as the second phone
 
@@ -28,7 +28,7 @@ dart run pc_peer pair          # tap Show on the phone, then compare codes
 dart run pc_peer chat --lan    # runs a relay too, and prints the address to enter
 ```
 
-The phone and PC must be on the same Wi-Fi, and the PC's firewall must allow TCP port 8787. Test keys are saved unencrypted in `~/.local/share/vibeinstantchat-pc-peer/`; `dart run pc_peer forget` deletes them.
+The phone and PC must be on the same Wi-Fi, and the PC's firewall must allow TCP port 8787. The test chat's key is saved unencrypted in `~/.local/share/vibeinstantchat-pc-peer/`; `dart run pc_peer forget` deletes them.
 
 To test Ultra Secure, install Tor (`sudo pacman -S tor`) and run `dart run pc_peer chat --onion`. It runs a relay with an onion address and prints the link for the phone. This works from any network and needs no open ports.
 

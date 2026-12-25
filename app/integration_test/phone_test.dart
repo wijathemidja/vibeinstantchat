@@ -48,6 +48,32 @@ void main() {
     expect(await Vault.exists(s), isFalse);
   });
 
+  testWidgets('saved chats survive a restart, and erasing leaves no files', (t) async {
+    Future<AppState> open() async {
+      final s = AppState(watchScreen: false);
+      await s.load();
+      return s;
+    }
+
+    final folder = Directory('${(await getApplicationSupportDirectory()).path}/chats');
+    await SecureStore().deleteAll();
+    var s = await open();
+    await s.createPin('123456');
+    await wait(t, () => s.chats != null);
+    await s.addContact(PairResult(Uint8List(32)..[0] = 1, 0, '000000'), '🦊');
+    expect(await s.sendText(s.chats!.list.single, 'see you'), isNull);
+    s.lock();
+    s = await open();
+    await s.unlock('123456');
+    await wait(t, () => s.chats != null);
+    expect(s.chats!.list.single.last!.text, 'see you');
+    final files = folder.listSync().whereType<File>().toList();
+    expect(files, hasLength(1));
+    expect(latin1.decode(files.single.readAsBytesSync()), isNot(contains('see you')));
+    await s.eraseEverything();
+    expect(folder.existsSync(), isFalse);
+  });
+
   testWidgets('a healthy phone passes the checks', (t) async {
     final found = await const MethodChannel('vibeinstantchat/integrity').invokeListMethod<String>('check');
     expect(found, isEmpty);

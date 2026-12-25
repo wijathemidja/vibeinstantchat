@@ -16,7 +16,7 @@ void main() {
     final vs = jsonDecode(File('test/vectors.json').readAsStringSync()) as List;
     expect(vs, hasLength(8));
     for (final v in vs) {
-      final kp = kemKeyPair(coinsForTest: hex(v['seed']));
+      final kp = kemKeyPair(coins: hex(v['seed']));
       expect(kp.publicKey, hex(v['pk']));
       final e = kemEncapsulate(kp.publicKey, coinsForTest: hex(v['m']));
       expect(e.ciphertext, hex(v['ct']));

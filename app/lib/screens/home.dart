@@ -1,9 +1,11 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:vibeinstantchat_core/vibeinstantchat_core.dart';
 
 import '../app_state.dart';
 import '../theme.dart';
-import 'nudity.dart';
+import 'chat.dart';
 import 'pair.dart';
 import 'settings.dart';
 
@@ -49,11 +51,10 @@ class HomeScreen extends StatelessWidget {
                       CupertinoIcons.gear, 'Settings', () => push(context, const SettingsScreen()))),
               trailing: IconAction(CupertinoIcons.add, 'Add', () => _add(context)),
             ),
-            PeopleGrid(
-              ids: [for (final c in app.contacts) c.id],
-              onTap: (id) => push(context, ContactScreen(app.contacts.firstWhere((c) => c.id == id))),
-            ),
-            if (app.contacts.isEmpty)
+            SliverList.list(children: [
+              for (final t in app.chats?.list ?? const <Thread>[]) ChatRow(t, key: ValueKey(t.id)),
+            ]),
+            if (app.chats?.list.isEmpty ?? false)
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: Padding(
@@ -88,6 +89,63 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
       ]),
+    );
+  }
+}
+
+/// One chat in the list: who, what was last said, and when.
+class ChatRow extends StatelessWidget {
+  const ChatRow(this.thread, {super.key});
+  final Thread thread;
+
+  String _when(DateTime t) {
+    final now = DateTime.now(), l = t.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    if (now.difference(l).inHours < 24 && now.day == l.day) return '${two(l.hour)}:${two(l.minute)}';
+    return '${l.day}/${l.month}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context), t = thread, m = t.last, unread = t.unread;
+    return CupertinoButton(
+      padding: EdgeInsets.zero,
+      onPressed: () => push(context, ThreadScreen(t.id)),
+      child: Semantics(
+        label: '${t.isGroup ? 'Group' : app.nameOf(t.contact)}${unread > 0 ? ', $unread new' : ''}',
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 9, 16, 9),
+          child: Row(spacing: 14, children: [
+            ExcludeSemantics(
+              child: SizedBox(
+                width: 58,
+                child: t.isGroup
+                    ? Center(child: AvatarRow([for (final p in t.here.take(2)) memberAvatar(app, t, p, 34)], size: 34))
+                    : Avatar(app.avatarOf(t.contact), size: 56),
+              ),
+            ),
+            Expanded(
+              child: Text(m == null ? 'Say hello' : previewOf(m, group: t.isGroup),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: body(context, unread > 0 ? CupertinoColors.label : CupertinoColors.secondaryLabel)
+                      .copyWith(fontSize: 16, fontWeight: unread > 0 ? FontWeight.w600 : null)),
+            ),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, spacing: 5, children: [
+              if (m != null) Text(_when(m.at), style: small(context)),
+              if (unread > 0)
+                Container(
+                  constraints: const BoxConstraints(minWidth: 21),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(color: shade(context, tint), borderRadius: BorderRadius.circular(11)),
+                  child: Text('$unread',
+                      textAlign: TextAlign.center,
+                      style: small(context, CupertinoColors.white).copyWith(fontWeight: FontWeight.w600)),
+                ),
+            ]),
+          ]),
+        ),
+      ),
     );
   }
 }
@@ -143,79 +201,6 @@ class PeopleGrid extends StatelessWidget {
   }
 }
 
-class ContactScreen extends StatelessWidget {
-  const ContactScreen(this.contact, {super.key});
-  final Contact contact;
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context), c = contact;
-    if (app.gate != Gate.open) return const SizedBox();
-    final id = c.id, ready = app.online;
-    TextStyle row(Color color) => TextStyle(color: shade(context, color));
-    return CupertinoPageScaffold(
-      backgroundColor: CupertinoColors.systemGroupedBackground,
-      navigationBar: const CupertinoNavigationBar(),
-      child: SafeArea(
-        child: ListView(children: [
-          const SizedBox(height: 12),
-          Center(
-              child: Semantics(
-                  label: app.nameOf(id), excludeSemantics: true, child: Avatar(app.avatarOf(id), size: 120))),
-          const SizedBox(height: 16),
-          CupertinoListSection.insetGrouped(
-            hasLeading: false,
-            footer: ready ? null : Text('You are offline.', style: small(context)),
-            children: [
-              CupertinoListTile(
-                  title: Text('Start Conversation', style: row(ready ? tint : CupertinoColors.tertiaryLabel)),
-                  onTap: ready ? () => app.call(id) : null),
-              CupertinoListTile(
-                    title: Text('Change Avatar', style: row(tint)),
-                    onTap: () => push(
-                        context,
-                        Screen(
-                            heading: 'Avatar',
-                            child: AvatarPicker(onPick: (a) {
-                              app.setAvatar(c, a);
-                              Navigator.pop(context);
-                            })))),
-            ],
-          ),
-          // Only for those who were asked, so that it suggests nothing.
-          if (c.nudity case final allowed? when !app.isMinor)
-            CupertinoListSection.insetGrouped(
-              hasLeading: false,
-              footer: Text(
-                  '${allowed && (c.nudityFrom?.isAfter(DateTime.now()) ?? false) ? 'Starts 24 hours after you turned it on. ' : ''}'
-                  'They are never told what you choose.',
-                  style: small(context)),
-              children: [
-                CupertinoListTile(
-                  title: const Text('Allow Nudity'),
-                  trailing: CupertinoSwitch(
-                      value: allowed,
-                      onChanged: (on) => on ? offerNudity(context, c) : app.setNudity(c, false)),
-                ),
-              ],
-            ),
-          CupertinoListSection.insetGrouped(hasLeading: false, children: [
-              CupertinoListTile(
-                  title: Text('Remove', style: row(danger)),
-                  onTap: () async {
-                    if (await confirm(context, 'Remove This Person?',
-                        'You will have to meet again to add them back.', 'Remove')) {
-                      if (context.mounted) Navigator.pop(context);
-                      await app.removeContact(c);
-                    }
-                  }),
-            ]),
-        ]),
-      ),
-    );
-  }
-}
-
 /// Picks who to invite to a group.
 class GroupScreen extends StatefulWidget {
   const GroupScreen({super.key});
@@ -235,8 +220,15 @@ class _GroupScreenState extends State<GroupScreen> {
         middle: const Text('New Group'),
         trailing: CupertinoButton(
             padding: EdgeInsets.zero,
-            onPressed: _picked.length > 1 && app.online ? () => app.callGroup(_picked.toList()) : null,
-            child: const Text('Start', style: TextStyle(fontWeight: FontWeight.w600))),
+            onPressed: _picked.length > 1
+                ? () async {
+                    final nav = Navigator.of(context), t = await app.newGroup(_picked.toList());
+                    if (t != null && nav.mounted) {
+                      unawaited(nav.pushReplacement(CupertinoPageRoute<void>(builder: (_) => ThreadScreen(t.id))));
+                    }
+                  }
+                : null,
+            child: const Text('Create', style: TextStyle(fontWeight: FontWeight.w600))),
       ),
       child: SafeArea(
         child: CustomScrollView(slivers: [
@@ -252,8 +244,8 @@ class _GroupScreenState extends State<GroupScreen> {
             child: Text(
                 full
                     ? 'That is the most a group can hold.'
-                    : 'Choose at least two people. They do not need to know each other. '
-                        'The group ends when you leave.',
+                    : 'Choose at least two people. They do not need to know each other, '
+                        'but the others will see that you do.',
                 style: small(context)),
           )),
         ]),

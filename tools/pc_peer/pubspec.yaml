@@ -7,5 +7,7 @@ dependencies:
   bluez: ^0.8.3
   vibeinstantchat_core:
     path: ../../packages/vibeinstantchat_core
+  vibeinstantchat_crypto:
+    path: ../../packages/vibeinstantchat_crypto
 dev_dependencies:
   lints: ^6.0.0

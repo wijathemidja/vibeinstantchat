@@ -284,7 +284,7 @@ class UnsafeScreen extends StatelessWidget {
           Text('This Phone Is Not Safe', textAlign: TextAlign.center, style: title(context)),
           const SizedBox(height: 10),
           Text(
-              'It looks jailbroken, rooted or modified, so other software could read your conversations. '
+              'It looks jailbroken, rooted or modified, so other software could read your chats. '
               'instantchat will not open here, to protect you and the people you talk to.',
               textAlign: TextAlign.center,
               style: body(context, CupertinoColors.secondaryLabel)),

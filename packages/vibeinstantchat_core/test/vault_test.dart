@@ -14,7 +14,7 @@ void main() {
   Future<Vault> open(SecretStore s, String pin) =>
       Vault.unlock(s, pin, uptime: () => up, memoryKiB: mem);
   Contact contact() =>
-      Contact(id: 'x', secret: randomBytes(32), role: 0, avatar: 'fox');
+      Contact(id: 'x', avatar: 'fox');
 
   test('reopens with the PIN only', () async {
     final s = MemoryStore();
@@ -27,7 +27,7 @@ void main() {
 
   test('a choice about nudity is kept, and unasked stays unasked', () {
     for (final choice in [null, false, true]) {
-      final c = Contact(id: 'x', secret: randomBytes(32), role: 0, avatar: 'fox', nudity: choice);
+      final c = Contact(id: 'x', avatar: 'fox', nudity: choice);
       final j = jsonDecode(jsonEncode(c.toJson())) as Map<String, dynamic>;
       expect(j.containsKey('nudity'), choice != null);
       expect(Contact.fromJson(j).nudity, choice);
@@ -38,11 +38,15 @@ void main() {
     final s = MemoryStore();
     final v = await Vault.create(s, '123456', memoryKiB: mem);
     v.data.contacts.add(contact());
+    v.data.chatKey = randomBytes(32);
+    await v.save();
+    expect((await open(s, '123456')).data.chatKey, v.data.chatKey);
     expect(await v.setDuressPin('123456'), isFalse);
     expect(await v.setDuressPin('999999'), isTrue);
     final old = Map.of(s.data);
     final d = await open(s, '999999');
     expect(d.data.contacts, isEmpty);
+    expect(d.data.chatKey, isNull, reason: 'nothing can open the chats');
     expect(s.data['v'], isNot(old['v']));
     expect(s.data['v']!.length, old['v']!.length);
     expect((await open(s, '999999')).data.contacts, isEmpty);

@@ -26,6 +26,7 @@ import UserNotifications
         IconBridge(messenger: registrar.messenger()),
         IntegrityBridge(messenger: registrar.messenger()),
         AgeBridge(messenger: registrar.messenger()),
+        FilesBridge(messenger: registrar.messenger()),
       ]
     }
   }
@@ -95,6 +96,32 @@ final class PushBridge: NSObject {
   func finish(_ value: Any) {
     for result in waiting { result(value) }
     waiting.removeAll()
+  }
+}
+
+/// Keeps the folder with chats out of backups, and closed while the phone is
+/// locked. The files are encrypted as well.
+final class FilesBridge: NSObject {
+  init(messenger: FlutterBinaryMessenger) {
+    super.init()
+    FlutterMethodChannel(name: "vibeinstantchat/files", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in
+        guard call.method == "protect", let path = call.arguments as? String else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        do {
+          var url = URL(fileURLWithPath: path, isDirectory: true)
+          var values = URLResourceValues()
+          values.isExcludedFromBackup = true
+          try url.setResourceValues(values)
+          try FileManager.default.setAttributes(
+            [.protectionKey: FileProtectionType.complete], ofItemAtPath: path)
+          result(nil)
+        } catch {
+          result(FlutterError(code: "failed", message: nil, details: nil))
+        }
+      }
   }
 }
 

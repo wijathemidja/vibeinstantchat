@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:vibeinstantchat_core/vibeinstantchat_core.dart';
 
 import '../app_state.dart';
 import '../store.dart';
@@ -66,7 +67,8 @@ class _PlusScreenState extends State<PlusScreen> {
       child: SafeArea(
         child: ListView(children: [
           _item(p, Purchases.plusId, 'instantchat Plus',
-              '100 more messages every day, making 200. Pay once, keep it forever.', p.plus),
+              '100 more messages every day, making 200. Up to ${WaitLimits.plus.messages} messages can wait for people who '
+                  'are away, instead of ${WaitLimits.free.messages}, and for a week instead of a day. Pay once, keep it forever.', p.plus),
           _item(p, Purchases.looksId, 'Icon & Colour Pack',
               'Five more app icons and six more colours. Pay once, keep them forever.', p.looks),
           CupertinoListSection.insetGrouped(

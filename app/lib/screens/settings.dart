@@ -38,7 +38,7 @@ class SettingsScreen extends StatelessWidget {
                       ? 'Off while Ultra Secure is on.'
                       : app.pushDenied && app.data.push
                       ? 'Notifications are blocked. Allow them for instantchat in the iPhone Settings app.'
-                      : 'Tells you when someone wants to chat, never who. Apple and your relay can see that '
+                      : 'Tells you that a message is waiting, never who from. Apple and your relay can see that '
                           'this phone was notified, and when.',
                   style: small(context)),
               children: [
@@ -104,7 +104,7 @@ class SettingsScreen extends StatelessWidget {
           ]),
           CupertinoListSection.insetGrouped(
             hasLeading: false,
-            footer: Text('Deletes your PIN, people and settings from this phone.', style: small(context)),
+            footer: Text('Deletes your PIN, people, chats and settings from this phone.', style: small(context)),
             children: [
               CupertinoListTile(
                   title: Text('Erase Everything', style: TextStyle(color: shade(context, danger))),

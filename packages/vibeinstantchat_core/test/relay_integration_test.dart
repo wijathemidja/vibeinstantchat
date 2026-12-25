@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:vibeinstantchat_core/vibeinstantchat_core.dart';
 import 'package:vibeinstantchat_crypto/vibeinstantchat_crypto.dart';
@@ -38,28 +39,40 @@ Future<void> until(bool Function() ok) async {
 
 RelayAddress at(String s) => RelayAddress.parse(s)!;
 
-/// Two phones ring, talk and hang up.
-Future<void> converse(WebSocketRelay ta, WebSocketRelay tb) async {
-  final secret = randomBytes(32);
-  final a = Messenger(ta)..setContacts({'b': PairKeys(secret, 0)});
-  final b = Messenger(tb)..setContacts({'a': PairKeys(secret, 1)});
-  await until(() => ta.isOnline && tb.isOnline);
+/// One phone writes while the other is away, which then answers.
+Future<void> converse(WebSocketRelay Function() ra, WebSocketRelay Function() rb) async {
+  final secret = randomBytes(32), sb = MemoryThreadStore();
+  final ta = ra(), a = Threads(ta, MemoryThreadStore());
+  await a.open();
+  final chat = await a.add('b', Uint8List.fromList(secret), 0);
+  // Not connected yet: this waits on the phone.
+  expect(await a.sendText(chat, 'héllo 👋'), SendResult.ok);
+  final photo = randomBytes(300000);
+  expect(await a.sendMedia(chat, MediaKind.photo, photo), SendResult.ok);
+  await until(() => chat.messages.every((m) => m.state(DateTime.now()) == ChatState.waiting));
+
+  var tb = rb(), b = Threads(tb, sb);
+  await b.open();
+  final back = await b.add('a', secret, 1);
+  await until(() => tb.isOnline);
   // A big registration, sent in several parts, must not upset the relay.
-  final now = DateTime.now();
-  tb.registerPush('ab' * 32, [
-    for (var i = 0; i < 20; i++)
-      ...PairKeys(randomBytes(32), 1).bellsToRegister(now)
-  ]);
-  a.call('b');
-  await until(() => b.state == CallState.incoming);
-  expect(ta.isOnline && tb.isOnline, isTrue);
-  b.accept();
-  await until(() => a.state == CallState.live && b.state == CallState.live);
-  expect(a.conversation!.sendText('héllo 👋'), isTrue);
-  await until(() => b.conversation!.messages.isNotEmpty);
-  expect(b.conversation!.messages.single.text, 'héllo 👋');
-  b.hangUp();
-  await until(() => a.state == CallState.idle);
+  tb.registerPush('ab' * 32, [for (var i = 0; i < 20; i++) ...b.bells()]);
+  await until(() => back.messages.length == 2 && back.last!.complete);
+  expect(back.messages.first.text, 'héllo 👋');
+  expect(await b.openMedia(back.last!), photo);
+  await until(() => chat.messages.every((m) => m.state(DateTime.now()) == ChatState.delivered));
+  await b.dispose();
+  await tb.close();
+
+  // It opens again later, with its chat, and answers.
+  tb = rb();
+  b = Threads(tb, sb);
+  await b.open();
+  expect(b['a']!.messages.length, 2);
+  await b.sendText(b['a']!, 'hi');
+  await until(() => chat.messages.length == 3);
+  expect(chat.last!.text, 'hi');
+  await until(() => b['a']!.last!.state(DateTime.now()) == ChatState.delivered);
   await a.dispose();
   await b.dispose();
   await ta.close();
@@ -111,7 +124,7 @@ void main() {
   test('conversation through a home relay', () async {
     final r = await serve([]);
     final url = at('127.0.0.1:${r.port}');
-    await converse(WebSocketRelay(url), WebSocketRelay(url));
+    await converse(() => WebSocketRelay(url), () => WebSocketRelay(url));
   });
 
   test('conversation through the front door, and past it through Tor', () async {
@@ -120,13 +133,13 @@ void main() {
     final key = keyIn(r.log), onion = '${'a' * 56}.onion';
     final tor = await fakeTor(r.port);
     final link = at('ws://127.0.0.1:${door.port}/s1?onion=$onion#$key');
-    await converse(WebSocketRelay(link),
-        WebSocketRelay(link, torPort: () async => tor.port));
-    expect(tor.hosts, ['$onion:80']);
+    await converse(() => WebSocketRelay(link),
+        () => WebSocketRelay(link, torPort: () async => tor.port));
+    expect(tor.hosts, ['$onion:80', '$onion:80']);
     final again = WebSocketRelay(link, torPort: () async => tor.port);
     await until(() => again.isOnline);
     await again.close();
-    expect(tor.logins, hasLength(2), reason: 'each connection has its own route');
+    expect(tor.logins, hasLength(3), reason: 'each connection has its own route');
   });
 
   test('refuses a relay with a different key', () async {

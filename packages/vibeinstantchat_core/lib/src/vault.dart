@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:vibeinstantchat_crypto/vibeinstantchat_crypto.dart';
 
-import 'handshake.dart';
 import 'quota.dart';
 import 'util.dart';
 
@@ -27,22 +26,15 @@ class MemoryStore implements SecretStore {
 
 DateTime? _time(Object? ms) => ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms as int);
 
+/// Someone met in person. The keys shared with them are kept with the chat.
 class Contact {
   Contact({
     required this.id,
-    required this.secret,
-    required this.role,
     required this.avatar,
-    this.previous,
     this.nudity,
     this.nudityFrom,
   });
   final String id;
-  Uint8List secret;
-
-  /// The secret before [secret], see [PairKeys].
-  Uint8List? previous;
-  final int role;
   String avatar;
 
   /// Whether nudity is let through with this person. Null until asked.
@@ -51,46 +43,21 @@ class Contact {
   /// When [nudity] starts to count, if that is later than at once.
   DateTime? nudityFrom;
 
-  PairKeys get keys => PairKeys(secret, role,
-      previous: previous == null ? null : PairKeys(previous!, role));
-
-  /// Takes the new secret from a conversation held under [used].
-  void rotate(PairKeys used, Uint8List next) {
-    for (final s in [secret, ?previous]) {
-      if (!identical(s, used.secret)) wipe(s);
-    }
-    secret = next;
-    previous = used.secret;
-  }
-
-  void forget() {
-    wipe(secret);
-    if (previous != null) wipe(previous!);
-  }
-
   Map<String, Object> toJson() => {
         'id': id,
-        'secret': base64.encode(secret),
-        if (previous != null) 'previous': base64.encode(previous!),
-        'role': role,
         'avatar': avatar,
         'nudity': ?nudity,
         'nudityFrom': ?nudityFrom?.millisecondsSinceEpoch,
       };
   factory Contact.fromJson(Map<String, dynamic> j) => Contact(
       id: j['id'] as String,
-      secret: base64.decode(j['secret'] as String),
-      role: j['role'] as int,
       avatar: j['avatar'] as String,
       nudity: j['nudity'] as bool?,
-      nudityFrom: _time(j['nudityFrom']),
-      previous: j['previous'] == null
-          ? null
-          : base64.decode(j['previous'] as String));
+      nudityFrom: _time(j['nudityFrom']));
 }
 
 class VaultData {
-  VaultData({List<Contact>? contacts, Quota? quota, this.relay, this.push = true, this.ultra = false, this.look, this.minorUntil, this.newcomer = false})
+  VaultData({List<Contact>? contacts, Quota? quota, this.relay, this.push = true, this.ultra = false, this.look, this.minorUntil, this.newcomer = false, this.chatKey})
       : contacts = contacts ?? [],
         quota = quota ?? Quota();
   final List<Contact> contacts;
@@ -108,6 +75,10 @@ class VaultData {
   /// blocked, and is not offered, until then.
   DateTime? minorUntil;
 
+  /// Opens the saved chats. Null until there are any, and after everything was
+  /// erased, when whatever files are left belong to nobody.
+  Uint8List? chatKey;
+
   /// Has not seen the tutorial yet. Never set after a duress PIN, where being
   /// welcomed would show that everything was just erased.
   bool newcomer;
@@ -121,6 +92,7 @@ class VaultData {
         'look': look,
         'minorUntil': ?minorUntil?.millisecondsSinceEpoch,
         if (newcomer) 'newcomer': true,
+        if (chatKey != null) 'chatKey': base64.encode(chatKey!),
       };
   factory VaultData.fromJson(Map<String, dynamic> j) => VaultData(
       contacts: [for (final c in j['contacts'] as List) Contact.fromJson(c)],
@@ -130,7 +102,10 @@ class VaultData {
       ultra: j['ultra'] as bool? ?? false,
       look: j['look'] as String?,
       minorUntil: _time(j['minorUntil']),
-      newcomer: j['newcomer'] == true);
+      newcomer: j['newcomer'] == true,
+      chatKey: j['chatKey'] == null
+          ? null
+          : base64.decode(j['chatKey'] as String));
 }
 
 enum UnlockFailure { wrongPin, throttled, wiped }
@@ -141,7 +116,8 @@ class UnlockException implements Exception {
   final Duration wait;
 }
 
-/// PIN-locked storage for contacts and settings. Never holds messages.
+/// PIN-locked storage for contacts, settings and the key that opens the saved
+/// chats.
 ///
 /// There are always two key slots: the PIN and the duress PIN. Without a
 /// duress PIN the second slot is random bytes, so the stored data never shows
@@ -323,9 +299,7 @@ class Vault {
 
   void lock() {
     wipe(_key);
-    for (final c in data.contacts) {
-      c.forget();
-    }
+    if (data.chatKey != null) wipe(data.chatKey!);
   }
 }
 

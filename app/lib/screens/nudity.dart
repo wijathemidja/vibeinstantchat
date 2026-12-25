@@ -61,7 +61,7 @@ class NudityScreen extends StatelessWidget {
     'They are not told what you choose, or that anything was blocked.',
     'You must both be 18 or over, and so must everyone in the picture. Sexual images of anyone under 18 are a crime.',
     'It only counts with this person, and they have to allow it too. '
-        '${ownWord ? 'It starts in 24 hours, so there is no rush.' : 'It starts with your next conversation.'}',
+        '${ownWord ? 'It starts in 24 hours, so there is no rush.' : 'It starts the next time you unlock instantchat.'}',
     'You can turn it off on their page at any time.',
   ];
 

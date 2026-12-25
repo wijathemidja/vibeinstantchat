@@ -1,14 +1,15 @@
 # instantchat
 
-A messenger where you can only add people you are standing next to, and nothing is kept once you stop talking. No accounts, no names, no history.
+A messenger where you can only add people you are standing next to, and your messages are only on your phones. No accounts, no names, no cloud.
 
 - End-to-end encrypted with post-quantum keys (ML-KEM-1024) that change as you talk
 - People are added by holding two phones together, over Bluetooth
-- Messages, photos and videos live in memory, and are gone when the conversation ends
+- Write at any time. If the other person is away, the message waits on the relay, encrypted and in memory only, and is forgotten once it arrives
+- Chats are saved on your phone, locked with your PIN, and can disappear after a time you choose
 - Groups of up to eight
 - PIN or password, and a duress PIN that erases everything
 - Optional Ultra Secure mode over Tor
-- A small relay that you can run yourself, with no database and no logs
+- A small relay that you can run yourself, that keeps nothing on disk and no logs
 
 **Not independently audited. Do not rely on it for anyone's safety yet.** Read [what is and is not protected](docs/SECURITY.md) first.
 
@@ -18,14 +19,14 @@ A messenger where you can only add people you are standing next to, and nothing 
 
 ## Where it comes from
 
-instantchat is a fork of minute, a messenger for being in the moment. It is the same app without three things: messages do not disappear after a minute, there is no Shield mode against cameras, and photos and videos can be opened more than once. The two apps cannot talk to each other.
+instantchat is a fork of minute, a messenger for being in the moment. minute has live conversations that both people join and that leave nothing behind. instantchat works like an ordinary messenger instead: you can write to someone who is away, chats are saved, photos and videos can be opened again, and there is no Shield mode against cameras. The two apps cannot talk to each other.
 
 ## Finding your way
 
 | Folder | What it is |
 |---|---|
 | `app/` | Flutter app for iOS and Android |
-| `packages/vibeinstantchat_core/` | Protocol, conversations, vault |
+| `packages/vibeinstantchat_core/` | Protocol, chats, vault |
 | `packages/vibeinstantchat_crypto/` | Bindings to mlkem-native and Monocypher |
 | `relay/` | In-memory Go relay, a single binary |
 | `branding/` | Icons and the script that draws them |

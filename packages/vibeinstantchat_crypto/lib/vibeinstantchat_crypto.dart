@@ -121,12 +121,14 @@ class KemKeyPair {
   void dispose() => wipe(secretKey);
 }
 
-KemKeyPair kemKeyPair({Uint8List? coinsForTest}) => _scoped((s) {
-      final coins = coinsForTest ?? randomBytes(64);
-      _len(coins, 64, 'coins');
+/// A new pair, or the one that always follows from 64 secret [coins].
+KemKeyPair kemKeyPair({Uint8List? coins}) => _scoped((s) {
+      final given = coins;
+      coins ??= randomBytes(64);
+      _len(coins!, 64, 'coins');
       final pk = s.alloc(kemPublicKeyBytes), sk = s.alloc(kemSecretKeyBytes);
-      final r = mc_kem_keypair(pk, sk, s.put(coins));
-      if (coinsForTest == null) wipe(coins);
+      final r = mc_kem_keypair(pk, sk, s.put(coins!));
+      if (given == null) wipe(coins!);
       if (r != 0) throw CryptoException('keypair failed ($r)');
       return KemKeyPair(
           s.take(pk, kemPublicKeyBytes), s.take(sk, kemSecretKeyBytes));

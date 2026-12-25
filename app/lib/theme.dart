@@ -180,7 +180,7 @@ const avatarNames = {
 };
 
 /// The symbol is private to this phone. [accent] recolours the backdrop, and
-/// every phone in a conversation derives the same new one each time.
+/// every phone in a chat derives the same new one each time.
 class Avatar extends StatelessWidget {
   /// For pictures drawn without a phone's own emoji.
   @visibleForTesting

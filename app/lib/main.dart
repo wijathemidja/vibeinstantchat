@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:vibeinstantchat_core/vibeinstantchat_core.dart';
 
 import 'app_state.dart';
-import 'screens/chat.dart';
 import 'screens/home.dart';
 import 'screens/lock.dart';
 import 'screens/tutorial.dart';
@@ -29,10 +27,7 @@ class InstantchatApp extends StatefulWidget {
 class _InstantchatAppState extends State<InstantchatApp> with WidgetsBindingObserver {
   final _nav = GlobalKey<NavigatorState>();
   bool _covered = false;
-  late (Gate, bool) _place = _where();
-
-  (Gate, bool) _where() =>
-      (widget.state.gate, (widget.state.active?.state ?? CallState.idle) != CallState.idle);
+  late Gate _place = widget.state.gate;
 
   @override
   void initState() {
@@ -41,9 +36,9 @@ class _InstantchatAppState extends State<InstantchatApp> with WidgetsBindingObse
     widget.state.addListener(_onState);
   }
 
-  /// Locking or a call must not leave another page sitting on top.
+  /// Locking must not leave another page sitting on top.
   void _onState() {
-    final now = _where();
+    final now = widget.state.gate;
     if (now != _place) {
       _place = now;
       _nav.currentState?.popUntil((r) => r.isFirst);
@@ -53,7 +48,7 @@ class _InstantchatAppState extends State<InstantchatApp> with WidgetsBindingObse
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     setState(() => _covered = s != AppLifecycleState.resumed);
-    // Leaving the app leaves the moment: end the conversation, drop the keys.
+    // Leaving the app locks it: close the chats, drop the keys.
     if (s == AppLifecycleState.resumed) unawaited(widget.state.checkPhone());
     if (s == AppLifecycleState.paused || s == AppLifecycleState.detached) widget.state.lock();
   }
@@ -101,11 +96,7 @@ class _Root extends StatelessWidget {
       Gate.loading => const CupertinoPageScaffold(child: Center(child: Logo())),
       Gate.unsafe => const UnsafeScreen(),
       Gate.setup || Gate.locked => const LockScreen(),
-      Gate.open => switch (app.active?.state ?? CallState.idle) {
-          CallState.idle => app.data.newcomer ? const TutorialScreen(first: true) : const HomeScreen(),
-          CallState.live => const ChatScreen(),
-          _ => const CallScreen(),
-        },
+      Gate.open => app.data.newcomer ? const TutorialScreen(first: true) : const HomeScreen(),
     };
   }
 }

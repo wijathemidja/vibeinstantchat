@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:vibeinstantchat_crypto/vibeinstantchat_crypto.dart';
@@ -11,7 +12,10 @@ const _bodyPlain = frameBytes - _headerSealed - macBytes;
 
 /// Largest payload one frame carries.
 const maxPayloadBytes = _bodyPlain - 2;
-const _maxSkip = 512;
+
+/// Messages nobody collected in time leave gaps. Only the other phone can make
+/// one, and following it takes a moment.
+const _maxSkip = 20000;
 
 /// Double ratchet with ML-KEM in place of Diffie-Hellman.
 ///
@@ -35,6 +39,56 @@ class Ratchet {
         _mine = mine,
         _peer = peerPublicKey,
         _turn = initiator;
+
+  /// Starts from a shared secret alone, so that either phone can write first
+  /// and neither has to be there. Until each has heard from the other, the
+  /// keys are only as secret as [secret]; fresh ones take over from then on.
+  factory Ratchet.fromSecret(Uint8List secret, int role) {
+    KemKeyPair pair(int role) => kemKeyPair(
+        coins: blake2b(utf8Bytes('thread-kem'),
+            key: kdf(secret, 'thread-kem', [[role]]), length: 64));
+    final theirs = pair(1 - role);
+    theirs.dispose();
+    return Ratchet(
+        root: kdf(secret, 'thread-root'),
+        initiator: role == 0,
+        mine: pair(role),
+        peerPublicKey: theirs.publicKey);
+  }
+
+  Ratchet._saved(
+      List<Uint8List> k, List<int> n, this._turn)
+      : _root = k[0],
+        _sendChain = k[1],
+        _recvChain = k[2],
+        _sendHeader = k[3],
+        _recvHeader = k[4],
+        _mine = KemKeyPair(k[5], k[6]),
+        _peer = k[7],
+        _stepCt = k[8],
+        _stepPk = k[9],
+        _step = n[0],
+        _sendStep = n[1],
+        _recvStep = n[2],
+        _sendN = n[3],
+        _recvN = n[4];
+
+  factory Ratchet.fromJson(Map<String, dynamic> j) => Ratchet._saved(
+      [for (final k in j['k'] as List) base64.decode(k as String)],
+      (j['n'] as List).cast<int>(),
+      j['t'] as bool);
+
+  Map<String, Object> toJson() => {
+        'k': [
+          for (final k in [
+            _root, _sendChain, _recvChain, _sendHeader, _recvHeader, //
+            _mine.publicKey, _mine.secretKey, _peer, _stepCt, _stepPk
+          ])
+            base64.encode(k)
+        ],
+        'n': [_step, _sendStep, _recvStep, _sendN, _recvN],
+        't': _turn,
+      };
 
   Uint8List _root, _sendChain, _recvChain;
   final Uint8List _sendHeader, _recvHeader;

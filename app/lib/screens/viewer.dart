@@ -117,7 +117,7 @@ class Withheld extends StatelessWidget {
       );
 }
 
-/// A photo or video from the conversation, which owns [bytes].
+/// A photo or video from a chat. Whoever opened it wipes [bytes].
 class MediaScreen extends StatefulWidget {
   const MediaScreen(this.kind, this.bytes,
       {super.key, this.allow = false, this.checked = false, this.onChecked, this.onRefused, this.ask});

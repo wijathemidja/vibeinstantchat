@@ -1,6 +1,8 @@
 # Running your own relay
 
-The relay is one binary with no database and no configuration files. Everyone in a conversation must use the same relay.
+The relay is one binary with no database and no configuration files. Everyone in a chat must use the same relay.
+
+It holds messages for people who are away in memory, for up to a week, until they are collected. `-wait-memory` sets how many MB that may use (1024 by default). Restarting the relay loses them; phones send theirs again when they are next open.
 
 ```sh
 cd relay
@@ -52,7 +54,7 @@ A relay with only an onion address works too: `ws://ADDRESS.onion/s1#KEY`.
 
 ## Notifications
 
-Without this, phones are only called while instantchat is open. Apple accepts notifications only from the app's own developer account, so this works for the official relay, or for an app you build yourself.
+Without this, people only see new messages when they open instantchat. Apple accepts notifications only from the app's own developer account, so this works for the official relay, or for an app you build yourself.
 
 1. At developer.apple.com, open Certificates, Identifiers & Profiles → Keys and create a key with **Apple Push Notifications service (APNs)**, for the production environment.
 2. Keep the `.p8` file outside this repository, readable only by the relay.

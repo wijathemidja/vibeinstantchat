@@ -4,8 +4,9 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../app_state.dart';
 import '../theme.dart';
+import 'chat.dart';
 
-/// How instantchat works, and a pretend conversation to try it in. Shown once to
+/// How instantchat works, and a pretend chat to try it in. Shown once to
 /// new people, and from Settings after that.
 class TutorialScreen extends StatelessWidget {
   const TutorialScreen({super.key, this.first = false});
@@ -15,9 +16,9 @@ class TutorialScreen extends StatelessWidget {
 
   static const _points = [
     (CupertinoIcons.person_2, 'Meet to add someone', 'Hold your phones together. Nobody can find you otherwise.'),
-    (CupertinoIcons.chat_bubble_2, 'Ask to chat', 'A conversation starts when you are both there, and ends when either of you leaves.'),
-    (CupertinoIcons.photo_on_rectangle, 'Share photos and videos', 'You both have them until the conversation ends.'),
-    (CupertinoIcons.trash, 'Then it is all gone', 'Nothing is ever saved, on your phones or anywhere else.'),
+    (CupertinoIcons.chat_bubble_2, 'Write at any time', 'If they are away, your message waits for them, locked. It is forgotten once it arrives.'),
+    (CupertinoIcons.lock, 'Saved on your phones only', 'Your chats are encrypted with your PIN. There is no copy anywhere else.'),
+    (CupertinoIcons.timer, 'Make messages disappear', 'Tap the picture at the top of a chat to choose how long they stay.'),
   ];
 
   @override
@@ -51,7 +52,13 @@ class TutorialScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Button('Try a Conversation', onTap: () => unawaited(app.practise())),
+        Button('Try a Chat', onTap: () async {
+          final nav = Navigator.of(context);
+          await app.practise();
+          if (!nav.mounted) return;
+          unawaited(nav.push(CupertinoPageRoute<void>(builder: (_) => const ThreadScreen(practiceId))));
+          await app.finishTutorial();
+        }),
         const SizedBox(height: 8),
         Text('A pretend chat that never leaves your phone.', textAlign: TextAlign.center, style: small(context)),
         if (first)
