@@ -5,7 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import '../app_state.dart';
 import '../theme.dart';
 
-/// How vibeinstantchat works, and a pretend conversation to try it in. Shown once to
+/// How instantchat works, and a pretend conversation to try it in. Shown once to
 /// new people, and from Settings after that.
 class TutorialScreen extends StatelessWidget {
   const TutorialScreen({super.key, this.first = false});

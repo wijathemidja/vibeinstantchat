@@ -285,7 +285,7 @@ class UnsafeScreen extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
               'It looks jailbroken, rooted or modified, so other software could read your conversations. '
-              'vibeinstantchat will not open here, to protect you and the people you talk to.',
+              'instantchat will not open here, to protect you and the people you talk to.',
               textAlign: TextAlign.center,
               style: body(context, CupertinoColors.secondaryLabel)),
           const SizedBox(height: 20),

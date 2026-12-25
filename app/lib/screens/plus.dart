@@ -62,10 +62,10 @@ class _PlusScreenState extends State<PlusScreen> {
     final p = AppScope.of(context).purchases;
     return CupertinoPageScaffold(
       backgroundColor: CupertinoColors.systemGroupedBackground,
-      navigationBar: const CupertinoNavigationBar(middle: Text('vibeinstantchat Plus')),
+      navigationBar: const CupertinoNavigationBar(middle: Text('instantchat Plus')),
       child: SafeArea(
         child: ListView(children: [
-          _item(p, Purchases.plusId, 'vibeinstantchat Plus',
+          _item(p, Purchases.plusId, 'instantchat Plus',
               '100 more messages every day, making 200. Pay once, keep it forever.', p.plus),
           _item(p, Purchases.looksId, 'Icon & Colour Pack',
               'Five more app icons and six more colours. Pay once, keep them forever.', p.looks),
@@ -74,7 +74,7 @@ class _PlusScreenState extends State<PlusScreen> {
             footer: Text(
                 _note ??
                     'Paid once through your app store, which also handles refunds. Not a subscription. '
-                        'vibeinstantchat has no accounts and never learns who bought what.',
+                        'instantchat has no accounts and never learns who bought what.',
                 style: small(context)),
             children: [
               CupertinoListTile(

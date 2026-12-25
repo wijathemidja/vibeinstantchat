@@ -1,6 +1,6 @@
 # Security
 
-What vibeinstantchat protects, and what it cannot. Keep this honest: marketing must not claim more than this page.
+What instantchat protects, and what it cannot. Keep this honest: marketing must not claim more than this page.
 
 ## Protected
 
@@ -15,19 +15,19 @@ What vibeinstantchat protects, and what it cannot. Keep this honest: marketing m
 |---|---|
 | Another camera filming | Anyone can photograph the phone with another one. minute, which this came from, has a mode that defeats photos; this app does not |
 | iOS screenshots | Apple offers no way to forbid them. We draw inside a secure text field, which is undocumented and reported broken on some iOS versions. The fallback is telling the other person, and covering the screen during recordings. **Must be tested on each iOS release** |
-| Rooted or jailbroken phones | vibeinstantchat looks for jailbreaks, root, injected or altered libraries and debuggers when it starts, when you return to it and every 30 seconds, and refuses to run if it finds any. Injected code can also run before vibeinstantchat does and switch the checks off. Kernel exploits such as DarkSword leave no jailbreak files and can read memory from outside. Whoever fully controls the phone can hide from these checks, and can then read everything. Proof from Apple or Google would need a server that learns about each phone |
+| Rooted or jailbroken phones | instantchat looks for jailbreaks, root, injected or altered libraries and debuggers when it starts, when you return to it and every 30 seconds, and refuses to run if it finds any. Injected code can also run before instantchat does and switch the checks off. Kernel exploits such as DarkSword leave no jailbreak files and can read memory from outside. Whoever fully controls the phone can hide from these checks, and can then read everything. Proof from Apple or Google would need a server that learns about each phone |
 | Photos and videos | Both phones keep them in memory until the conversation ends, so the other person can look again, or film them. While recording, the camera's file exists on the phone for a moment before it is deleted |
 | Nudity check | It looks for nudity and sexual content of anyone, because no tool on a phone can reliably tell child abuse material apart. It misses some and blocks some harmless pictures: in a small test it blocked 2 of 216 everyday photos and 6 of 7 painted nudes. It was not tested on real explicit photos. A very short moment in a video can slip through. Two people can switch it off between them, by both saying they are adults or by altering the app. Apple can confirm the age of the person on newer iPhones, elsewhere it is their word, and nothing shows the age of who is in the picture, so abuse images could be shared that way. It does not read text |
-| Purchases | Apple or Google know that an account bought something in vibeinstantchat. vibeinstantchat does not |
-| IP addresses | With a front door, the relay does not see them and the front door does not see mailboxes. **Whoever runs both, or watches the traffic of both, can still match them by timing.** Without a front door the relay's host sees both. Nothing is logged in either case. Ultra Secure hides the address from everyone running vibeinstantchat |
+| Purchases | Apple or Google know that an account bought something in instantchat. instantchat does not |
+| IP addresses | With a front door, the relay does not see them and the front door does not see mailboxes. **Whoever runs both, or watches the traffic of both, can still match them by timing.** Without a front door the relay's host sees both. Nothing is logged in either case. Ultra Secure hides the address from everyone running instantchat |
 | Tor | Your network and the Tor entry point can see that you use Tor, which may itself draw attention or be blocked. Someone watching both ends of a connection can match timing. Tor's own encryption is not post-quantum: a future quantum computer could reveal from recordings who connected to the relay, but not mailboxes or messages, which the sealed layer covers |
 | Who talks to whom | An observer of the relay's memory could correlate two connections. Rotating ids do not hide links within one connection |
-| Flooding a relay | Memory is capped, but someone opening very many connections can still push other phones off the notification list until they next open vibeinstantchat |
+| Flooding a relay | Memory is capped, but someone opening very many connections can still push other phones off the notification list until they next open instantchat |
 | A hostile relay | It can refuse service, and could send huge messages to use up the phone's memory and crash the app. It cannot read, change or invent messages |
 | Messages during a conversation | They stay on both screens until someone leaves. Whoever picks up an unlocked phone in the middle of one can read all of it |
 | Memory wiping | Native buffers are wiped. Dart strings and garbage-collected copies cannot be, reliably |
 | Duress PIN | Flash storage may keep old encrypted blocks. They need the Keychain or Keystore key, which is also deleted. Someone who already copied the phone is unaffected |
-| Someone who knows how vibeinstantchat works | They may suspect a duress PIN when they see an empty app |
+| Someone who knows how instantchat works | They may suspect a duress PIN when they see an empty app |
 | Push notifications (iPhone, on by default) | Apple and the relay learn that this phone was notified, and when. The text is fixed and never says who. The relay holds the phone's push token with up to 32 days of daily ids per contact, in memory only, so it can tell that calls on those ids reach the same phone. Turning notifications off removes this |
 | Groups | The host's phone decrypts and passes on every message. Guests trust the host not to change messages or invent who wrote them. Nobody else, including the relay, can read them. People in a group may not have met each other |
 
@@ -35,7 +35,7 @@ What vibeinstantchat protects, and what it cannot. Keep this honest: marketing m
 
 ## Post-quantum only
 
-Common advice is to combine ML-KEM with an elliptic curve, in case a flaw is found in the newer algorithm. Elliptic curves are not known to be broken today; quantum computers are the concern. vibeinstantchat avoids them, as minute does, and compensates by mixing in the pair secret, so breaking ML-KEM alone is not enough unless the attacker also recorded the original Bluetooth pairing.
+Common advice is to combine ML-KEM with an elliptic curve, in case a flaw is found in the newer algorithm. Elliptic curves are not known to be broken today; quantum computers are the concern. instantchat avoids them, as minute does, and compensates by mixing in the pair secret, so breaking ML-KEM alone is not enough unless the attacker also recorded the original Bluetooth pairing.
 
 ## Before launch
 

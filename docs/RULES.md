@@ -4,7 +4,7 @@ Shown in the app before a PIN can be chosen, and in Settings. Keep the two the s
 
 ## You are responsible for what you share
 
-Messages, photos and videos come from the people using vibeinstantchat, not from vibeinstantchat. They are encrypted, so nobody running vibeinstantchat can see, check or remove them. As far as the law allows, vibeinstantchat and its makers are not responsible for what people share or for any harm it causes.
+Messages, photos and videos come from the people using instantchat, not from instantchat. They are encrypted, so nobody running instantchat can see, check or remove them. As far as the law allows, instantchat and its makers are not responsible for what people share or for any harm it causes.
 
 ## What is never allowed
 
@@ -24,4 +24,4 @@ Write to whoever gave you this app, or to github.com/wijathemidja/vibeinstantcha
 
 ---
 
-This is plain wording, not written by a lawyer. A disclaimer does not remove the duties the law puts on whoever runs a messaging service. Before a public release, have someone qualified check these rules, the duties in each country vibeinstantchat is offered in, and what to do if you are told about illegal content.
+This is plain wording, not written by a lawyer. A disclaimer does not remove the duties the law puts on whoever runs a messaging service. Before a public release, have someone qualified check these rules, the duties in each country instantchat is offered in, and what to do if you are told about illegal content.

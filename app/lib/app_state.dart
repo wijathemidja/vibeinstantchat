@@ -93,7 +93,7 @@ class AppState extends ChangeNotifier {
 
   Gate gate = Gate.loading;
 
-  /// Whether vibeinstantchat opens with a password instead of a PIN.
+  /// Whether instantchat opens with a password instead of a PIN.
   bool password = false;
 
   final purchases = Purchases();
@@ -286,7 +286,7 @@ class AppState extends ChangeNotifier {
   void _syncContacts() =>
       _real?.setContacts({for (final c in contacts) c.id: c.keys});
 
-  /// Asks the relay to notify this phone about calls while vibeinstantchat is closed.
+  /// Asks the relay to notify this phone about calls while instantchat is closed.
   Future<void> _syncPush() async {
     final v = _vault;
     if (!pushSupported || v == null) return;
@@ -406,7 +406,7 @@ class AppState extends ChangeNotifier {
     if (data.quota.remaining(now) == 0) {
       return purchases.plus
           ? 'You have used all ${data.quota.limit} messages for today.'
-          : 'You have used all ${data.quota.limit} messages for today. vibeinstantchat Plus doubles that.';
+          : 'You have used all ${data.quota.limit} messages for today. instantchat Plus doubles that.';
     }
     if (!send(c)) return 'Not sent. Try again in a moment.';
     data.quota.take(now);

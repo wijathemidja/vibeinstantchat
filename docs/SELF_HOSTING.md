@@ -52,7 +52,7 @@ A relay with only an onion address works too: `ws://ADDRESS.onion/s1#KEY`.
 
 ## Notifications
 
-Without this, phones are only called while vibeinstantchat is open. Apple accepts notifications only from the app's own developer account, so this works for the official relay, or for an app you build yourself.
+Without this, phones are only called while instantchat is open. Apple accepts notifications only from the app's own developer account, so this works for the official relay, or for an app you build yourself.
 
 1. At developer.apple.com, open Certificates, Identifiers & Profiles → Keys and create a key with **Apple Push Notifications service (APNs)**, for the production environment.
 2. Keep the `.p8` file outside this repository, readable only by the relay.
@@ -65,7 +65,7 @@ VIBEINSTANTCHAT_APNS_TEAM_ID=YYYYYYYYYY \
 ./vibeinstantchat-relay ...
 ```
 
-It prints `notifications on`. Registrations live only in memory: after a relay restart, each phone has to open vibeinstantchat once. They use roughly `-push-memory` MB (256 by default; allow a fifth more). When that is full, the phone not heard from for longest is forgotten until it opens vibeinstantchat again. The PC test tool passes the same variables to the relay it starts.
+It prints `notifications on`. Registrations live only in memory: after a relay restart, each phone has to open instantchat once. They use roughly `-push-memory` MB (256 by default; allow a fifth more). When that is full, the phone not heard from for longest is forgotten until it opens instantchat again. The PC test tool passes the same variables to the relay it starts.
 
 ## In the app
 

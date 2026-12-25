@@ -45,7 +45,7 @@ class _CameraScreenState extends State<CameraScreen> {
   Timer? _stop;
   int _job = 0;
 
-  /// Kept until vibeinstantchat is closed, so it does not come back by itself.
+  /// Kept until instantchat is closed, so it does not come back by itself.
   static FlashMode _flash = FlashMode.off;
 
   /// Null where there is no flash to use.
@@ -113,7 +113,7 @@ class _CameraScreenState extends State<CameraScreen> {
       await c?.dispose();
       if (!mounted || job != _job) return;
       setState(() => _error = e.code.contains('Access') || e.code.contains('ermission')
-          ? 'Allow vibeinstantchat to use the camera${_kind == MediaKind.video ? ' and microphone' : ''} in your phone\'s settings.'
+          ? 'Allow instantchat to use the camera${_kind == MediaKind.video ? ' and microphone' : ''} in your phone\'s settings.'
           : 'The camera is not available.');
     }
   }

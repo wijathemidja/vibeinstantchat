@@ -2,7 +2,7 @@ import DeclaredAgeRange
 import Flutter
 import UIKit
 
-/// Asks Apple whether this person is 18 or over. vibeinstantchat only learns yes or no,
+/// Asks Apple whether this person is 18 or over. instantchat only learns yes or no,
 /// never a birthday, and tells nobody.
 final class AgeBridge: NSObject {
   init(messenger: FlutterBinaryMessenger) {

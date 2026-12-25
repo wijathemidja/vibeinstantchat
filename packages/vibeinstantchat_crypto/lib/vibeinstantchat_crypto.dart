@@ -1,4 +1,4 @@
-/// Synchronous primitives for vibeinstantchat. All randomness is the OS CSPRNG.
+/// Synchronous primitives for instantchat. All randomness is the OS CSPRNG.
 @DefaultAsset('package:vibeinstantchat_crypto/vibeinstantchat_crypto.dart')
 library;
 

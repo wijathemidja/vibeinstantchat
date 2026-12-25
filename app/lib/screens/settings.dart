@@ -21,7 +21,7 @@ class SettingsScreen extends StatelessWidget {
         child: ListView(children: [
           CupertinoListSection.insetGrouped(hasLeading: false, children: [
             CupertinoListTile(
-                title: const Text('vibeinstantchat Plus'),
+                title: const Text('instantchat Plus'),
                 additionalInfo: app.purchases.plus ? const Text('On') : null,
                 trailing: const CupertinoListTileChevron(),
                 onTap: () => push(context, const PlusScreen())),
@@ -37,7 +37,7 @@ class SettingsScreen extends StatelessWidget {
                   app.ultra
                       ? 'Off while Ultra Secure is on.'
                       : app.pushDenied && app.data.push
-                      ? 'Notifications are blocked. Allow them for vibeinstantchat in the iPhone Settings app.'
+                      ? 'Notifications are blocked. Allow them for instantchat in the iPhone Settings app.'
                       : 'Tells you when someone wants to chat, never who. Apple and your relay can see that '
                           'this phone was notified, and when.',
                   style: small(context)),
@@ -176,7 +176,7 @@ class DuressScreen extends StatelessWidget {
           Text(
               'Entering this $kind permanently erases everyone you have added and opens an empty app. '
               'There is no warning and no undo.\n\n'
-              'Your usual $kind then stops working, and this one opens vibeinstantchat from then on. '
+              'Your usual $kind then stops working, and this one opens instantchat from then on. '
               'You can change it in Settings.',
               style: body(context, CupertinoColors.secondaryLabel)),
           const SizedBox(height: 24),
@@ -252,7 +252,7 @@ class _RelayScreenState extends State<RelayScreen> {
           const SizedBox(height: 10),
           Text(
               'A home address works only on that Wi-Fi. Your messages stay encrypted, but others on the network '
-              'can see that you are using vibeinstantchat.',
+              'can see that you are using instantchat.',
               style: small(context)),
           const SizedBox(height: 16),
           Button('Save', onTap: () => _save(_url.text.trim())),

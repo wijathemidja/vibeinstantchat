@@ -8,8 +8,8 @@ import '../theme.dart';
 const _rules = [
   (
     'You are responsible for what you share',
-    'Messages, photos and videos come from the people using vibeinstantchat, not from vibeinstantchat. They are encrypted, so nobody '
-        'running vibeinstantchat can see, check or remove them. As far as the law allows, vibeinstantchat and its makers are not '
+    'Messages, photos and videos come from the people using instantchat, not from instantchat. They are encrypted, so nobody '
+        'running instantchat can see, check or remove them. As far as the law allows, instantchat and its makers are not '
         'responsible for what people share or for any harm it causes.',
   ),
   (

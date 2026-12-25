@@ -1,4 +1,4 @@
-# vibeinstantchat
+# instantchat
 
 A messenger where you can only add people you are standing next to, and nothing is kept once you stop talking. No accounts, no names, no history.
 
@@ -18,7 +18,7 @@ A messenger where you can only add people you are standing next to, and nothing 
 
 ## Where it comes from
 
-vibeinstantchat is a fork of minute, a messenger for being in the moment. It is the same app without three things: messages do not disappear after a minute, there is no Shield mode against cameras, and photos and videos can be opened more than once. The two apps cannot talk to each other.
+instantchat is a fork of minute, a messenger for being in the moment. It is the same app without three things: messages do not disappear after a minute, there is no Shield mode against cameras, and photos and videos can be opened more than once. The two apps cannot talk to each other.
 
 ## Finding your way
 

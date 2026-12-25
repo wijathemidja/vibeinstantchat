@@ -80,7 +80,7 @@ void main() {
     addTearDown(t.view.reset);
     state = AppState(store: MemoryStore(), argonKiB: 64, watchScreen: false);
     await t.runAsync(state.load);
-    await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: VibevibeinstantchatApp(state)));
+    await t.pumpWidget(RepaintBoundary(key: const Key('shot'), child: InstantchatApp(state)));
     await t.pump();
   }
 
@@ -581,7 +581,7 @@ void main() {
       expect(state.data.quota.limit, 100);
       await t.tap(icon('Settings'));
       await t.pumpAndSettle();
-      await t.tap(find.text('vibeinstantchat Plus'));
+      await t.tap(find.text('instantchat Plus'));
       await t.pumpAndSettle();
       await shot(t, '14-plus');
       await t.tap(find.text(r'$4.99'));
@@ -645,7 +645,7 @@ void main() {
   });
 
   test('deleting the app erases its keys, updating does not', () async {
-    final dir = await Directory.systemTemp.createTemp('vibeinstantchat');
+    final dir = await Directory.systemTemp.createTemp('instantchat');
     final s = MemoryStore()..data['v'] = 'vault';
     final m = InstallMarker(s, () async => dir);
     await m.check(); // Updated from a version without a marker.

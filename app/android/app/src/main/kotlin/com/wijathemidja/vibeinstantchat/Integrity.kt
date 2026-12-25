@@ -5,7 +5,7 @@ import android.content.pm.ApplicationInfo
 import java.io.File
 
 /**
- * Looks for signs of root or of code injected into vibeinstantchat. Whoever controls
+ * Looks for signs of root or of code injected into instantchat. Whoever controls
  * the phone can defeat any such check; this stops ordinary tools. Custom
  * systems without root, such as GrapheneOS, are fine.
  */

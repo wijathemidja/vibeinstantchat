@@ -1,6 +1,6 @@
 # Architecture
 
-vibeinstantchat is a fork of minute. Its key labels and Bluetooth ids are different on purpose, so the two can never pair or talk: a minute user's messages must not end up in an app that keeps them longer. Only the connection to the relay is the same, so one relay can serve both.
+instantchat is a fork of minute. Its key labels and Bluetooth ids are different on purpose, so the two can never pair or talk: a minute user's messages must not end up in an app that keeps them longer. Only the connection to the relay is the same, so one relay can serve both.
 
 ## Main decisions
 
@@ -50,7 +50,7 @@ A group is a star of the same one-to-one conversations. The host rings up to sev
 
 ## Photos and videos
 
-Taken with the camera inside vibeinstantchat, not chosen from the library. The phone's camera can record only into a file, so that one file is read into memory and deleted at once; photos are redrawn, which drops where and how they were taken. From then on the bytes exist only in memory.
+Taken with the camera inside instantchat, not chosen from the library. The phone's camera can record only into a file, so that one file is read into memory and deleted at once; photos are redrawn, which drops where and how they were taken. From then on the bytes exist only in memory.
 
 An item is cut into pieces that fill ordinary frames, so the relay cannot tell a piece from a message, though it can see a burst of frames. At most 40 pieces travel unconfirmed, lost ones are repeated, and all uploads together stay under the relay's rate limit. Both phones can open it until the conversation ends, when it is wiped. Beyond 2000 messages or 64 MB of photos and videos, the oldest go first. Videos play from memory (`AVAssetResourceLoader` on iPhone, `MediaDataSource` on Android). Limits: 400 KB for a photo, 4 MB and ten seconds for a video. Groups share photos only.
 
@@ -71,7 +71,7 @@ Two one-off products, bought through Apple or Google. The app checks the store's
 
 ## Notifications
 
-iPhones close vibeinstantchat's connection in the background. Each contact pair derives a **bell** id that changes daily. A phone registers its Apple push token with the next 30 days of its bells; a caller sends the bell along with the ring. The relay notifies the phone only if it is not connected, at most every 20 seconds. The ring repeats for two minutes, long enough to open the app and enter the PIN. A wiped phone unregisters with iOS, so a duress PIN is not given away by later calls.
+iPhones close instantchat's connection in the background. Each contact pair derives a **bell** id that changes daily. A phone registers its Apple push token with the next 30 days of its bells; a caller sends the bell along with the ring. The relay notifies the phone only if it is not connected, at most every 20 seconds. The ring repeats for two minutes, long enough to open the app and enter the PIN. A wiped phone unregisters with iOS, so a duress PIN is not given away by later calls.
 
 ## Sealed connections
 
@@ -81,14 +81,14 @@ This lets a **front door** (`relay/front.go`), or Tor, carry the connection with
 
 ## Ultra Secure
 
-An optional setting. The app runs Tor inside itself (Arti, through the `tor` package) and connects only to the relay's onion address, with a separate route for each connection. There is no fallback to an ordinary connection. Notifications are off, because a push token identifies the phone to the relay and Apple. Tor runs only while vibeinstantchat is unlocked, and its files are deleted when the setting is turned off or the app is wiped.
+An optional setting. The app runs Tor inside itself (Arti, through the `tor` package) and connects only to the relay's onion address, with a separate route for each connection. There is no fallback to an ordinary connection. Notifications are off, because a push token identifies the phone to the relay and Apple. Tor runs only while instantchat is unlocked, and its files are deleted when the setting is turned off or the app is wiped.
 
 ## Vault
 
 Contacts, settings and the daily count are encrypted under a random key, wrapped by the PIN through Argon2id (64 MiB, 3 passes) and stored in the Keychain or Keystore, this device only. There are always two slots, so the data does not show whether a duress PIN exists. Four wrong PINs start growing delays; ten erase the vault. Delays are measured from when the phone started, not by its date, which anyone can change; a restart begins the wait again. A password can be used instead of a PIN. Entering the duress PIN runs the slow step once, like the main PIN.
 
-iPhones keep the Keychain when an app is deleted. A marker file, deleted with the app, tells a new install to erase what the old one left. That happens when vibeinstantchat is next opened, not when it is deleted.
+iPhones keep the Keychain when an app is deleted. A marker file, deleted with the app, tells a new install to erase what the old one left. That happens when instantchat is next opened, not when it is deleted.
 
 ## Daily limit
 
-100 messages a day, plus 100 per upgrade, counted on the phone. A modified app could bypass it. Enforcing it on the server would need a stable identity, which is what vibeinstantchat avoids. A possible fix is blind-signed tokens: the relay can check that a message is paid for without learning who sent it.
+100 messages a day, plus 100 per upgrade, counted on the phone. A modified app could bypass it. Enforcing it on the server would need a stable identity, which is what instantchat avoids. A possible fix is blind-signed tokens: the relay can check that a message is paid for without learning who sent it.

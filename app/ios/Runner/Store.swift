@@ -3,7 +3,7 @@ import StoreKit
 import UIKit
 
 /// Purchases through Apple alone. iOS checks Apple's signature on every
-/// purchase, on this phone; vibeinstantchat has no purchase server and learns nothing
+/// purchase, on this phone; instantchat has no purchase server and learns nothing
 /// about the buyer.
 final class StoreBridge: NSObject {
   private let channel: FlutterMethodChannel

@@ -4,13 +4,13 @@ Last updated 25 December 2026
 
 ## In short
 
-vibeinstantchat does not collect your name, number, email, contacts, location or messages. There are no accounts, ads, analytics or trackers. We do not sell or rent anything about you, and we do not build a profile of you.
+instantchat does not collect your name, number, email, contacts, location or messages. There are no accounts, ads, analytics or trackers. We do not sell or rent anything about you, and we do not build a profile of you.
 
 Passing a message from one phone to another still takes a few technical details. They are listed here so that you do not have to take our word for it.
 
 ## Who is responsible
 
-Whoever provides this copy of vibeinstantchat, and whoever runs the relay it uses, are responsible for the data described here.
+Whoever provides this copy of instantchat, and whoever runs the relay it uses, are responsible for the data described here.
 
 ## What stays on your phone
 
@@ -35,7 +35,7 @@ You can choose a relay run by somebody else. They are then responsible for it.
 ## What Apple and Google handle
 
 - **Purchases**: they take the payment and know what you bought. Your phone is told that it was bought. We see only totals and sales reports, without your name.
-- **Notifications**: Apple knows that your phone was notified by vibeinstantchat, and when. The text never says who it is from.
+- **Notifications**: Apple knows that your phone was notified by instantchat, and when. The text never says who it is from.
 - **Age**: if you want to allow nudity, your phone may ask Apple for your age range. The answer stays on your phone, and you can refuse.
 - **Crashes**: if you chose to share these with developers in your phone's settings, or you use TestFlight, Apple or Google may send us crash reports and usage totals.
 
@@ -45,7 +45,7 @@ Their own privacy policies cover what they do.
 
 They are checked for nudity on your phone. Nothing about the check leaves it, and nobody is told.
 
-## What vibeinstantchat asks to use
+## What instantchat asks to use
 
 - **Camera and microphone**: to take photos and videos
 - **Bluetooth**: to add someone standing next to you
@@ -64,13 +64,13 @@ We follow the law, but can only hand over what we have. We have no messages, nam
 
 ## Your choices and rights
 
-Erase Everything in Settings deletes all that vibeinstantchat keeps on your phone. Turning notifications off removes the code from the relay.
+Erase Everything in Settings deletes all that instantchat keeps on your phone. Turning notifications off removes the code from the relay.
 
 Depending on where you live, you may have the right to see, correct or delete data about you, to object to its use, and to complain to your data protection authority. We use the details above only to provide the service you asked for, and to keep it working. We usually cannot tell which phone is yours, so there may be nothing for us to find.
 
 ## Children
 
-vibeinstantchat is not for anyone under 13.
+instantchat is not for anyone under 13.
 
 ## Changes
 

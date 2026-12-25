@@ -1,3 +1,3 @@
-# vibeinstantchat
+# instantchat
 
 A new Flutter project.

@@ -54,7 +54,7 @@ Never commit keys. `.gitignore` covers the usual file types.
 Both products are one-off. In App Store Connect:
 
 1. Under Business, accept the Paid Apps agreement and fill in bank and tax details. Nothing can be bought before that.
-2. In the app, under In-App Purchases, create two **non-consumable** products: `com.wijathemidja.vibeinstantchat.plus` and `com.wijathemidja.vibeinstantchat.looks`. Add a name, a price and a screenshot of the vibeinstantchat Plus page.
+2. In the app, under In-App Purchases, create two **non-consumable** products: `com.wijathemidja.vibeinstantchat.plus` and `com.wijathemidja.vibeinstantchat.looks`. Add a name, a price and a screenshot of the instantchat Plus page.
 3. TestFlight purchases are free and do not touch a real card.
 
 For Google Play, create the same two one-time products, then copy the public key from Monetisation setup into `~/.gradle/gradle.properties` as `playPublicKey=...`. Without it, the Android app treats nothing as bought.
@@ -75,14 +75,14 @@ The `iPhone test` workflow runs it on a simulator, which has no camera.
 
 ## Code libraries in the iPhone app
 
-`Integrity.swift` lists the frameworks vibeinstantchat ships with and treats any other as injected. The TestFlight build also stores a fingerprint of each one's machine code in the app before signing, and vibeinstantchat compares it with the code in memory while running. Builds made another way have no fingerprints and skip that comparison. A build fails if the list is out of date. Everything that can be is linked statically; Flutter, the app's own code, Tor and the crypto library have to be loaded by name.
+`Integrity.swift` lists the frameworks instantchat ships with and treats any other as injected. The TestFlight build also stores a fingerprint of each one's machine code in the app before signing, and instantchat compares it with the code in memory while running. Builds made another way have no fingerprints and skip that comparison. A build fails if the list is out of date. Everything that can be is linked statically; Flutter, the app's own code, Tor and the crypto library have to be loaded by name.
 
 ## Export rules
 
 `ITSAppUsesNonExemptEncryption` is `false` in `Info.plist`, so App Store Connect does not ask about encryption for each build. That fits an app that uses only standard, published algorithms and is **not distributed in France**. Whoever publishes it has to decide this for themselves.
 
-- Keep France unticked under Pricing and Availability in App Store Connect. Offering vibeinstantchat there first needs a declaration to ANSSI, the French cybersecurity agency.
-- Review the answer if vibeinstantchat ever uses an unpublished algorithm.
+- Keep France unticked under Pricing and Availability in App Store Connect. Offering instantchat there first needs a declaration to ANSSI, the French cybersecurity agency.
+- Review the answer if instantchat ever uses an unpublished algorithm.
 - US rules may still expect a yearly self-classification report by email. That is separate from Apple's question. Check before public launch.
 
 ## Check on a real iPhone

@@ -23,7 +23,7 @@ import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
 
 /**
- * Purchases through Google Play alone. Google signs every purchase and vibeinstantchat
+ * Purchases through Google Play alone. Google signs every purchase and instantchat
  * checks that signature here, so it needs no purchase server and learns
  * nothing about the buyer.
  */

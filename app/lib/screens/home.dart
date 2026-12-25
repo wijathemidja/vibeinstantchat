@@ -42,7 +42,7 @@ class HomeScreen extends StatelessWidget {
         Expanded(
           child: CustomScrollView(slivers: [
             CupertinoSliverNavigationBar(
-              largeTitle: const Text('vibeinstantchat'),
+              largeTitle: const Text('instantchat'),
               leading: Align(
                   widthFactor: 1,
                   child: IconAction(

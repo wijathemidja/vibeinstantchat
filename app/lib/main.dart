@@ -15,18 +15,18 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final state = AppState();
-  runApp(VibevibeinstantchatApp(state));
+  runApp(InstantchatApp(state));
   await state.load();
 }
 
-class VibevibeinstantchatApp extends StatefulWidget {
-  const VibevibeinstantchatApp(this.state, {super.key});
+class InstantchatApp extends StatefulWidget {
+  const InstantchatApp(this.state, {super.key});
   final AppState state;
   @override
-  State<VibevibeinstantchatApp> createState() => _VibevibeinstantchatAppState();
+  State<InstantchatApp> createState() => _InstantchatAppState();
 }
 
-class _VibevibeinstantchatAppState extends State<VibevibeinstantchatApp> with WidgetsBindingObserver {
+class _InstantchatAppState extends State<InstantchatApp> with WidgetsBindingObserver {
   final _nav = GlobalKey<NavigatorState>();
   bool _covered = false;
   late (Gate, bool) _place = _where();
@@ -69,7 +69,7 @@ class _VibevibeinstantchatAppState extends State<VibevibeinstantchatApp> with Wi
   Widget build(BuildContext context) => AppScope(
         state: widget.state,
         child: CupertinoApp(
-          title: 'vibeinstantchat',
+          title: 'instantchat',
           debugShowCheckedModeBanner: false,
           theme: vibeinstantchatTheme,
           navigatorKey: _nav,

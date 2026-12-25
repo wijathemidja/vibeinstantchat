@@ -16,8 +16,8 @@ Future<void> offerNudity(BuildContext context, Contact person, {bool replace = f
         context: nav.context,
         builder: (d) => CupertinoAlertDialog(
               title: const Text('Apple Will Ask About Your Age'),
-              content: const Text('Apple only tells vibeinstantchat your age range. '
-                  'vibeinstantchat never sees your birthday, ID or card, and you can choose not to share.'),
+              content: const Text('Apple only tells instantchat your age range. '
+                  'instantchat never sees your birthday, ID or card, and you can choose not to share.'),
               actions: [
                 CupertinoDialogAction(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
                 CupertinoDialogAction(onPressed: () => Navigator.pop(d, true), child: const Text('Continue')),

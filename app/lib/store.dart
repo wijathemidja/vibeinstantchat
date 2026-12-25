@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 
 /// One-off purchases, checked against Apple's or Google's signature on this
-/// phone. There is no vibeinstantchat server involved.
+/// phone. There is no instantchat server involved.
 class Purchases {
   Purchases() {
     _channel.setMethodCallHandler((call) async {

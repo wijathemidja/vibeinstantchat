@@ -7,7 +7,7 @@ import 'package:bluez/bluez.dart';
 import 'package:vibeinstantchat_core/vibeinstantchat_core.dart';
 
 const usage = '''
-Lets this PC act as the second phone, for testing vibeinstantchat.
+Lets this PC act as the second phone, for testing instantchat.
 
   dart run pc_peer pair                 Pair over Bluetooth. Tap Show on the phone first.
   dart run pc_peer chat --relay URL     Chat with the paired phone. Both need the same relay.
@@ -128,7 +128,7 @@ Future<void> pair(File file, int minRssi) async {
     try {
       final ch = await open(candidate);
       if (ch == null) {
-        print('  vibeinstantchat is not showing on it yet. Trying again.');
+        print('  instantchat is not showing on it yet. Trying again.');
       } else {
         result = await exchange(ch);
       }
@@ -139,7 +139,7 @@ Future<void> pair(File file, int minRssi) async {
   }
   await client.close();
   if (result == null) {
-    throw 'Could not pair. In vibeinstantchat, tap Add someone nearby, then Show, and keep it on screen.';
+    throw 'Could not pair. In instantchat, tap Add someone nearby, then Show, and keep it on screen.';
   }
 
   print('\n    ${result.code.substring(0, 3)} ${result.code.substring(3)}\n');
@@ -314,7 +314,7 @@ Future<void> watchMedia(Conversation c, Message m) async {
   try {
     final f = File('${dir.path}/$name')..writeAsBytesSync(bytes);
     await Process.run('ffplay', [
-      '-loglevel', 'quiet', '-window_title', 'vibeinstantchat', '-x', '480', //
+      '-loglevel', 'quiet', '-window_title', 'instantchat', '-x', '480', //
       if (media.kind == MediaKind.video) '-autoexit' else ...['-loop', '0'], '-t', '10', f.path,
     ]).timeout(const Duration(seconds: 12), onTimeout: () => ProcessResult(0, 0, '', ''));
   } on ProcessException {

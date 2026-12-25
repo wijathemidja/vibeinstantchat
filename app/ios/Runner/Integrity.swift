@@ -4,10 +4,10 @@ import Foundation
 import MachO
 
 /// Looks for signs that this iPhone is jailbroken or that code was injected
-/// into vibeinstantchat. A determined attacker who controls the phone can defeat any
+/// into instantchat. A determined attacker who controls the phone can defeat any
 /// such check; this stops ordinary tweaks and tools.
 enum Integrity {
-  /// The frameworks vibeinstantchat ships with. Everything else is linked statically.
+  /// The frameworks instantchat ships with. Everything else is linked statically.
   /// The release build fails if this list and the app disagree.
   static let ownFrameworks: Set<String> = ["App", "Flutter", "tor", "vibeinstantchat_crypto", "objective_c"]
 
@@ -97,7 +97,7 @@ enum Integrity {
     return nil
   }
 
-  /// SHA-256 of the machine code of each of vibeinstantchat's libraries in memory.
+  /// SHA-256 of the machine code of each of instantchat's libraries in memory.
   static func measure() -> [String: String] {
     var result: [String: String] = [:]
     for i in 0..<_dyld_image_count() {

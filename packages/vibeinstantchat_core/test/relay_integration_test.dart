@@ -99,7 +99,7 @@ Future<({int port, List<String> hosts, Set<String> logins})> fakeTor(
 /// Runs two clients through the real Go relay.
 void main() {
   setUpAll(() async {
-    dir = await Directory.systemTemp.createTemp('vibeinstantchat');
+    dir = await Directory.systemTemp.createTemp('instantchat');
     final built = await Process.run('go', ['build', '-o', '${dir.path}/relay', '.'],
         workingDirectory: '../../relay');
     expect(built.exitCode, 0, reason: '${built.stderr}');

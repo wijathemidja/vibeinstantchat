@@ -73,7 +73,7 @@ class BlePairing {
     }
     throw ProtocolException(switch (m.state) {
       BluetoothLowEnergyState.unauthorized =>
-        'Allow Bluetooth for vibeinstantchat in your phone\'s settings, then try again.',
+        'Allow Bluetooth for instantchat in your phone\'s settings, then try again.',
       BluetoothLowEnergyState.unsupported => 'This phone cannot pair over Bluetooth.',
       _ => 'Turn on Bluetooth and try again.',
     });
