@@ -42,3 +42,7 @@ vibeinstantchat is a fork of minute, a messenger for being in the moment. It is 
 - [Marqo/nsfw-image-detection-384](https://huggingface.co/Marqo/nsfw-image-detection-384), the nudity check, under Apache-2.0 (`app/assets/look.LICENSE.txt`)
 - `app/test/painting.jpg` is Goya's *La maja desnuda* (about 1800), used to test the nudity check
 - Tor support through the [`tor`](https://pub.dev/packages/tor) package and Arti
+
+## Licence
+
+[MIT](LICENSE), except the third-party parts above, which keep their own licences.
