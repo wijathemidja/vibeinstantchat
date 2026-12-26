@@ -12,6 +12,8 @@ Lets this PC act as the second phone, for testing instantchat.
 
   dart run pc_peer pair                 Pair over Bluetooth. Tap Show on the phone first.
   dart run pc_peer chat --relay URL     Chat with the paired phone. Both need the same relay.
+                                        The link is remembered.
+  dart run pc_peer chat                 Same, through the remembered relay.
   dart run pc_peer chat --lan           Same, and also run a relay on this PC for the home network.
   dart run pc_peer chat --onion         Same, but reachable from anywhere through Tor, for testing
                                         Ultra Secure. Needs tor installed.
@@ -30,6 +32,7 @@ Future<void> main(List<String> args) async {
 
   final data = Platform.environment['XDG_DATA_HOME'] ?? '${Platform.environment['HOME']}/.local/share';
   final file = File(option('--contact') ?? '$data/vibeinstantchat-pc-peer/contact.json');
+  final saved = File('$data/vibeinstantchat-pc-peer/relay.txt');
   try {
     switch (args.firstOrNull) {
       case 'pair':
@@ -37,11 +40,17 @@ Future<void> main(List<String> args) async {
       case 'chat' when option('--relay') != null:
         final link = RelayAddress.parse(option('--relay')!);
         if (link == null) throw 'That is not a relay link.';
+        await saved.parent.create(recursive: true);
+        await saved.writeAsString(option('--relay')!);
         await chat(file, link, torPort: int.tryParse(option('--tor') ?? ''));
       case 'chat' when args.contains('--lan'):
         await lanChat(file);
       case 'chat' when args.contains('--onion'):
         await onionChat(file, Directory('$data/vibeinstantchat-pc-peer'));
+      case 'chat' when saved.existsSync():
+        final link = RelayAddress.parse(saved.readAsStringSync().trim());
+        if (link == null) throw 'The remembered relay link is damaged. Use --relay once.';
+        await chat(file, link, torPort: int.tryParse(option('--tor') ?? ''));
       case 'forget':
         if (file.existsSync()) file.deleteSync();
         await FileThreadStore.clear(chats(file));
