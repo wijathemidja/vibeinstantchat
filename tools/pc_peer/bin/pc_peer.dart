@@ -110,6 +110,9 @@ Future<void> pair(File file, int minRssi) async {
 
   print('On the phone: Add someone nearby, then Show. Searching for up to 90 seconds...');
   await adapter.setDiscoveryFilter(transport: 'le', duplicateData: true);
+  // Each app is found by its own number, so another one would go unnoticed.
+  final otherApp = BlueZUUID.fromString('6d696e75-7465-4d00-8a01-000000000001');
+  var hinted = false;
   PairResult? result;
   final tried = <String, int>{};
   final clock = Stopwatch()..start();
@@ -119,6 +122,11 @@ Future<void> pair(File file, int minRssi) async {
     try {
       for (var i = 0; i < 25 && candidate == null; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 200));
+        if (!hinted && client.devices.any((d) => inRange(d) && d.uuids.contains(otherApp))) {
+          hinted = true;
+          print('A phone nearby is showing minute or minutex, which this tool cannot pair with.\n'
+              'Run it from ~/vibeminute/tools/pc_peer instead.');
+        }
         candidate = client.devices
                 .where((d) => inRange(d) && d.uuids.contains(service))
                 .firstOrNull ??
