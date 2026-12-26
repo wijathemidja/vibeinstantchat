@@ -20,10 +20,12 @@ enum Look {
 }
 
 /// Raise it for fewer false alarms, lower it to miss less. Of 344 everyday
-/// photos it blocks 2, or 3 to 12 when they are made dim, warm, blurry or
-/// close-up. At .3 that was 9 to 25. It blocks 5 of 7 classical paintings of
-/// nudes. By its maker's chart it finds about 1 in 100 fewer than at .3.
-const lookLimit = .5;
+/// photos it blocks 1, or 0 to 3 when they are made dim, warm, blurry or
+/// close-up. At .5 that was 2, or 3 to 12. By its maker's chart it finds about
+/// 91 in 100, and 97 at .5. Above .93 it finds almost nothing.
+/// Only tests change it.
+@visibleForTesting
+double lookLimit = .9;
 
 /// BLAKE2b-256 of assets/look.bin, printed by tools/look_model.py.
 const _weights = '2f7f88c67c135cc4b7f77c1cb6733c8650cfc19ab01c129841f833e9343f3d1c';

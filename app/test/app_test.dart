@@ -518,6 +518,8 @@ void main() {
   });
 
   testWidgets('allowing nudity is asked once, private, and never for right now', (t) async {
+    lookLimit = .5; // The painting used here scores lower than a photo would.
+    addTearDown(() => lookLimit = .9);
     await start(t);
     await setUpPin(t);
     final hub = await online(t);

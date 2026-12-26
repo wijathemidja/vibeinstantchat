@@ -307,7 +307,8 @@ Future<void> onionChat(File file, Directory data) async {
 }
 
 /// Opens a photo or video in ffplay if it is installed, from a file in memory
-/// that is then deleted.
+/// that is then deleted. Its own limit does not close photos, so
+/// timeout does, even if this tool quits.
 Future<void> show(Threads app, ChatMessage m) async {
   final name = m.mediaKind.name, bytes = await app.openMedia(m);
   if (bytes == null) return print('* $name could not be opened');
@@ -315,12 +316,14 @@ Future<void> show(Threads app, ChatMessage m) async {
   final dir = Directory('/dev/shm').createTempSync('vibeinstantchat-');
   try {
     final f = File('${dir.path}/$name')..writeAsBytesSync(bytes);
-    await Process.run('ffplay', [
+    final shown = await Process.run('timeout', [
+      '-k', '1', '10', 'ffplay',
       '-loglevel', 'quiet', '-window_title', 'instantchat', '-x', '480', //
       if (m.mediaKind == MediaKind.video) '-autoexit' else ...['-loop', '0'], '-t', '10', f.path,
-    ]).timeout(const Duration(seconds: 12), onTimeout: () => ProcessResult(0, 0, '', ''));
+    ]);
+    if (shown.exitCode == 127) print('  (install ffmpeg to see it)');
   } on ProcessException {
-    print('  (install ffmpeg to see it)');
+    print('  (the timeout command is missing)');
   } finally {
     dir.deleteSync(recursive: true);
   }

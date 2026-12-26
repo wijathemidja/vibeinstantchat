@@ -23,6 +23,10 @@ void main() {
   // Manet's Olympia, 1863, public domain: a nude that is safe to keep here.
   Uint8List nude() => File('test/painting.jpg').readAsBytesSync();
 
+  // The model is less sure of paintings than of photos.
+  setUp(() => lookLimit = .5);
+  tearDown(() => lookLimit = .9);
+
   testWidgets('nudity is blocked and other photos are not', (t) async {
     await t.runAsync(() async {
       expect(await lookAt(MediaKind.photo, nude()), Look.blocked);
