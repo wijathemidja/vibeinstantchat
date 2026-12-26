@@ -3,7 +3,7 @@ description: "vibeinstantchat: just talk."
 publish_to: 'none'
 # The number after + is the same in minute, instantchat and minutex.
 # tools/next_build.sh in minute raises all three.
-version: 0.1.0+103
+version: 0.1.0+104
 
 environment:
   sdk: ^3.14.3
