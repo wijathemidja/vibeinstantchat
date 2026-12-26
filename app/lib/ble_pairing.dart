@@ -176,7 +176,28 @@ class BlePairing {
     onStage?.call('Found. Connecting…');
     await m.stopDiscovery();
     _cleanup = () => m.disconnect(peer);
-    await m.connect(peer);
+    try {
+      return await _exchange(m, peer, firstTry: true);
+    } on ProtocolException {
+      rethrow; // Something is wrong with what they sent, so do not go on.
+    } on Object {
+      if (_cancelled.isCompleted) rethrow;
+    }
+    // Phones that also met in the Bluetooth settings can start with details
+    // from last time that are out of date. A new connection clears them.
+    onStage?.call('No answer yet. Connecting again…');
+    try {
+      await m.disconnect(peer).timeout(const Duration(seconds: 3));
+    } on Object {
+      // It was already gone.
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    if (_cancelled.isCompleted) throw const ProtocolException('cancelled');
+    return _exchange(m, peer, firstTry: false);
+  }
+
+  Future<PairResult> _exchange(CentralManager m, Peripheral peer, {required bool firstTry}) async {
+    await m.connect(peer).timeout(const Duration(seconds: 15));
     try {
       await m.requestMTU(peer, mtu: 512);
     } on Object {
@@ -191,15 +212,32 @@ class BlePairing {
     final link = PacketLink(
         (p) => m.writeCharacteristic(peer, ch, value: p, type: type),
         await m.getMaximumWriteLength(peer, type: type));
-    _subs.add(m.characteristicNotified.listen((e) {
+    final heard = m.characteristicNotified.listen((e) {
       if (e.peripheral == peer && e.characteristic.uuid == ch.uuid) {
         link.onPacket(e.value);
       }
-    }));
+    });
+    _subs.add(heard);
+    // Off and on again, because a phone may remember the last time and then
+    // not tell the app on it that anyone is listening.
+    const pause = Duration(milliseconds: 300);
     await m.setCharacteristicNotifyState(peer, ch, state: true);
-    final result = await Pairing.initiate(link);
-    // Let the last packet land before hanging up.
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-    return result;
+    await m.setCharacteristicNotifyState(peer, ch, state: false);
+    await Future<void>.delayed(pause);
+    await m.setCharacteristicNotifyState(peer, ch, state: true);
+    await Future<void>.delayed(pause);
+    // Normally done in a second or two. The second try gets the full time.
+    final hurry = firstTry
+        ? Timer(const Duration(seconds: 10), () => link.fail(TimeoutException('no answer')))
+        : null;
+    try {
+      final result = await Pairing.initiate(link);
+      // Let the last packet land before hanging up.
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      return result;
+    } finally {
+      hurry?.cancel();
+      await heard.cancel();
+    }
   }
 }
