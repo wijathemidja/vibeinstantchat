@@ -695,7 +695,7 @@ void main() {
       owned = []; // Refunded.
       await t.tap(find.text('Restore Purchases'));
       await t.pumpAndSettle();
-      expect(find.text('No purchases found.'), findsOneWidget);
+      expect(find.textContaining('No purchases found.'), findsOneWidget);
       expect(state.data.quota.limit, 100);
       await finish(t);
     });

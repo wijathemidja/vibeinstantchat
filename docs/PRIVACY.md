@@ -35,7 +35,7 @@ You can choose a relay run by somebody else. They are then responsible for it.
 
 ## What Apple and Google handle
 
-- **Purchases**: they take the payment and know what you bought. Your phone is told that it was bought. We see only totals and sales reports, without your name.
+- **Purchases**: they take the payment and know what you bought. Your phone is told that it was bought. We see only totals and sales reports, without your name. On an iPhone, minute, instantchat and minutex can show each other the receipt, without it leaving the phone.
 - **Notifications**: Apple knows that your phone was notified by instantchat, and when. The text never says who it is from.
 - **Age**: if you want to allow nudity, your phone may ask Apple for your age range. The answer stays on your phone, and you can refuse.
 - **Crashes**: if you chose to share these with developers in your phone's settings, or you use TestFlight, Apple or Google may send us crash reports and usage totals.

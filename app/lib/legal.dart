@@ -61,6 +61,7 @@ We cannot recover a lost PIN, people you have added or messages.
 - Each is paid for once. They are not subscriptions, and nothing renews.
 - You see the price, with any tax, before you pay. Apple or Google takes the payment under its own terms. We never see your name or card.
 - A purchase belongs to your Apple or Google account. Use Restore Purchases to get it back on a new phone. It cannot be moved between Apple and Google.
+- On an iPhone, an extra bought in minute, instantchat or minutex also unlocks in the others while they are on the same phone.
 - Extras last for as long as we offer instantchat.
 - Ask Apple (reportaproblem.apple.com) or Google (play.google.com) for a refund. If something you paid for does not work, you may also have rights under the law where you live, and these terms do not take them away.
 - If you are under 18, ask whoever pays before buying.
@@ -136,7 +137,7 @@ You can choose a relay run by somebody else. They are then responsible for it.
 
 ## What Apple and Google handle
 
-- **Purchases**: they take the payment and know what you bought. Your phone is told that it was bought. We see only totals and sales reports, without your name.
+- **Purchases**: they take the payment and know what you bought. Your phone is told that it was bought. We see only totals and sales reports, without your name. On an iPhone, minute, instantchat and minutex can show each other the receipt, without it leaving the phone.
 - **Notifications**: Apple knows that your phone was notified by instantchat, and when. The text never says who it is from.
 - **Age**: if you want to allow nudity, your phone may ask Apple for your age range. The answer stays on your phone, and you can refuse.
 - **Crashes**: if you chose to share these with developers in your phone's settings, or you use TestFlight, Apple or Google may send us crash reports and usage totals.

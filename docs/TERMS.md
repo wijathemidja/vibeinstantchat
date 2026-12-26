@@ -52,6 +52,7 @@ We cannot recover a lost PIN, people you have added or messages.
 - Each is paid for once. They are not subscriptions, and nothing renews.
 - You see the price, with any tax, before you pay. Apple or Google takes the payment under its own terms. We never see your name or card.
 - A purchase belongs to your Apple or Google account. Use Restore Purchases to get it back on a new phone. It cannot be moved between Apple and Google.
+- On an iPhone, an extra bought in minute, instantchat or minutex also unlocks in the others while they are on the same phone.
 - Extras last for as long as we offer instantchat.
 - Ask Apple (reportaproblem.apple.com) or Google (play.google.com) for a refund. If something you paid for does not work, you may also have rights under the law where you live, and these terms do not take them away.
 - If you are under 18, ask whoever pays before buying.

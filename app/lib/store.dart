@@ -1,7 +1,8 @@
 import 'package:flutter/services.dart';
 
 /// One-off purchases, checked against Apple's or Google's signature on this
-/// phone. There is no instantchat server involved.
+/// phone. On iPhones, what was bought in minute, instantchat or minutex counts
+/// in all three. There is no instantchat server involved.
 class Purchases {
   Purchases() {
     _channel.setMethodCallHandler((call) async {
@@ -62,5 +63,5 @@ class Purchases {
   }
 
   Future<String?> restore() async =>
-      !await _read('restore') ? 'Could not reach the shop.' : (_owned.isEmpty ? 'No purchases found.' : 'Restored.');
+      !await _read('restore') ? 'Could not reach the shop.' : (_owned.isEmpty ? 'No purchases found. If you bought it in another of our apps, restore it there first.' : 'Restored.');
 }

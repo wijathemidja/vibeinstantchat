@@ -49,7 +49,10 @@ class _InstantchatAppState extends State<InstantchatApp> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState s) {
     setState(() => _covered = s != AppLifecycleState.resumed);
     // Leaving the app locks it: close the chats, drop the keys.
-    if (s == AppLifecycleState.resumed) unawaited(widget.state.checkPhone());
+    if (s == AppLifecycleState.resumed) {
+      unawaited(widget.state.checkPhone());
+      unawaited(widget.state.purchases.refresh()); // Something may have been bought in another of our apps.
+    }
     if (s == AppLifecycleState.paused || s == AppLifecycleState.detached) widget.state.lock();
   }
 

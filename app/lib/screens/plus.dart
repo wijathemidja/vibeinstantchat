@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:vibeinstantchat_core/vibeinstantchat_core.dart';
 
 import '../app_state.dart';
@@ -75,7 +76,8 @@ class _PlusScreenState extends State<PlusScreen> {
             hasLeading: false,
             footer: Text(
                 _note ??
-                    'Paid once through your app store, which also handles refunds. Not a subscription. '
+                    '${defaultTargetPlatform == TargetPlatform.iOS ? 'Both also unlock in minute and minutex on this iPhone. ' : ''}'
+                        'Paid once through your app store, which also handles refunds. Not a subscription. '
                         'instantchat has no accounts and never learns who bought what.',
                 style: small(context)),
             children: [
