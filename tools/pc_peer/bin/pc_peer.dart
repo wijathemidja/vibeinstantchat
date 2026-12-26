@@ -145,6 +145,11 @@ Future<void> pair(File file, int minRssi) async {
       }
     } on Object catch (e) {
       print('  Did not finish: $e\n  Trying again. If the phone shows an error, tap Show again.');
+      if (candidate.paired) {
+        print('  This phone is also paired with the PC in the Bluetooth settings, which often causes this.\n'
+            '  If it keeps failing, forget the PC on the phone, remove the phone here, then run pair again:\n'
+            '    bluetoothctl remove ${candidate.address}');
+      }
     }
     await release(candidate);
   }
