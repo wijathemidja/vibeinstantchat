@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:vibeinstantchat_core/vibeinstantchat_core.dart';
 
 import '../app_state.dart';
 import '../theme.dart';
@@ -22,7 +23,7 @@ class SettingsScreen extends StatelessWidget {
           CupertinoListSection.insetGrouped(hasLeading: false, children: [
             CupertinoListTile(
                 title: const Text('instantchat Plus'),
-                additionalInfo: app.purchases.plus ? const Text('On') : null,
+                additionalInfo: app.purchases.plus ? Text('+${app.purchases.level * Quota.perUpgrade}') : null,
                 trailing: const CupertinoListTileChevron(),
                 onTap: () => push(context, const PlusScreen())),
             CupertinoListTile(

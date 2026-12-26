@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           flutter build ios --release --config-only --no-codesign \
-            --build-number "$GITHUB_RUN_NUMBER" --dart-define="VIBEINSTANTCHAT_RELAY=$VIBEINSTANTCHAT_RELAY"
+            --dart-define="VIBEINSTANTCHAT_RELAY=$VIBEINSTANTCHAT_RELAY"
           xcodebuild archive -workspace ios/Runner.xcworkspace -scheme Runner \
             -configuration Release -destination generic/platform=iOS \
             -archivePath "$RUNNER_TEMP/vibeinstantchat.xcarchive" CODE_SIGNING_ALLOWED=NO

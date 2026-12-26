@@ -48,7 +48,7 @@ We cannot recover a lost PIN, people you have added or messages.
 ## Purchases
 
 - instantchat is free for 100 messages a day. Extras are optional.
-- instantchat Plus adds 100 more messages a day, and lets more messages wait, for longer, for people who are away. The Icon & Colour Pack adds app icons and colours.
+- instantchat Plus adds 100, 200 or 300 more messages a day, and lets more messages wait, for longer, for people who are away. The Icon & Colour Pack adds app icons and colours.
 - Each is paid for once. They are not subscriptions, and nothing renews.
 - You see the price, with any tax, before you pay. Apple or Google takes the payment under its own terms. We never see your name or card.
 - A purchase belongs to your Apple or Google account. Use Restore Purchases to get it back on a new phone. It cannot be moved between Apple and Google.

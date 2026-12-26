@@ -131,7 +131,7 @@ class AppState extends ChangeNotifier {
     final v = _vault;
     if (v == null) return;
     chats?.limits = purchases.plus ? WaitLimits.plus : WaitLimits.free;
-    v.data.quota.upgrades = purchases.plus ? 1 : 0;
+    v.data.quota.upgrades = purchases.level;
     final look = v.data.look;
     theme.tint = colours[purchases.looks ? look : null] ?? colours.values.first;
   }
@@ -469,7 +469,7 @@ class AppState extends ChangeNotifier {
     final c = chatsOf(t.id), real = t.id != practiceId, now = DateTime.now();
     if (c == null) return 'Not sent. Try again in a moment.';
     if (real && data.quota.remaining(now) == 0) {
-      return 'You have used all ${data.quota.limit} messages for today.${purchases.plus ? '' : ' instantchat Plus doubles that.'}';
+      return 'You have used all ${data.quota.limit} messages for today.${purchases.level == Purchases.mostPlus ? '' : ' instantchat Plus can raise that.'}';
     }
     final SendResult r;
     try {

@@ -85,7 +85,7 @@ Both phones check every photo and video for nudity and sexual content: the sende
 
 ## Purchases
 
-Two one-off products, bought through Apple or Google. The app checks the store's signature on the phone each time it starts and there is no purchase server, no account, and nothing about purchases in the vault. That also means a modified app could unlock them, which is accepted: see the daily limit below.
+One-off products, bought through Apple or Google: the Icon & Colour Pack, and Plus with 100, 200 or 300 more messages a day. Neither shop can lower a price for someone who has part of it already, so each step up is a product of its own that costs the difference (`Purchases` in `app/lib/store.dart`). The app checks the store's signature on the phone each time it starts and there is no purchase server, no account, and nothing about purchases in the vault. That also means a modified app could unlock them, which is accepted: see the daily limit below.
 
 ## Notifications
 

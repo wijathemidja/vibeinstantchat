@@ -51,15 +51,15 @@ Never commit keys. `.gitignore` covers the usual file types.
 
 ## Purchases
 
-Both products are one-off. In App Store Connect:
+All products are one-off. In App Store Connect:
 
 1. Under Business, accept the Paid Apps agreement and fill in bank and tax details. Nothing can be bought before that.
-2. In the app, under In-App Purchases, create two **non-consumable** products: `com.wijathemidja.vibeinstantchat.plus` and `com.wijathemidja.vibeinstantchat.looks`. Add a name, a price and a screenshot of the instantchat Plus page.
+2. In the app, under In-App Purchases, create these **non-consumable** products, all starting with `com.wijathemidja.vibeinstantchat.`: `looks`, `plus`, `plus200`, `plus300`, `plus100to200`, `plus100to300` and `plus200to300`. The last three are for people who already have some of Plus, and cost the difference. Add a name, a price and a screenshot of the instantchat Plus page.
 3. TestFlight purchases are free and do not touch a real card.
 
 On iPhones, a purchase in minute, instantchat or minutex unlocks the same thing in the others. The app leaves Apple's signed purchase in a Keychain group that only apps of one developer team can share, and the others check the signature (`SharedPurchases` in `Store.swift`). A refund reaches them once the app it was bought in has been opened again. Android has no such sharing.
 
-For Google Play, create the same two one-time products, then copy the public key from Monetisation setup into `~/.gradle/gradle.properties` as `playPublicKey=...`. Without it, the Android app treats nothing as bought.
+For Google Play, create the same one-time products, then copy the public key from Monetisation setup into `~/.gradle/gradle.properties` as `playPublicKey=...`. Without it, the Android app treats nothing as bought.
 
 ## Age check
 

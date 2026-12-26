@@ -715,7 +715,11 @@ void main() {
       owned = [];
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
           const MethodChannel('vibeinstantchat/store'), (c) async => switch (c.method) {
-                'products' => {Purchases.plusId: r'$4.99', Purchases.looksId: r'$1.99'},
+                'products' => {
+                  for (final e in Purchases.plusProducts.entries)
+                    e.key: [r'$4.99', r'$9.99', r'$14.99'][e.value.$2 - e.value.$1 - 1],
+                  Purchases.looksId: r'$1.99',
+                },
                 'buy' => () {
                     if (c.arguments == Purchases.looksId) throw PlatformException(code: 'cancelled');
                     owned.add(c.arguments as String);
@@ -727,7 +731,7 @@ void main() {
     tearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('vibeinstantchat/store'), null));
 
-    testWidgets('Plus doubles the messages, and only while owned', (t) async {
+    testWidgets('Plus adds messages, and only while owned', (t) async {
       await start(t);
       await setUpPin(t);
       expect(state.data.quota.limit, 100);
@@ -750,6 +754,49 @@ void main() {
       await finish(t);
     });
 
+    testWidgets('more Plus costs only the difference', (t) async {
+      await start(t);
+      await setUpPin(t);
+      final p = state.purchases;
+      expect([1, 2, 3].map(p.wayTo), [Purchases.plusId, '${Purchases.plusId}200', '${Purchases.plusId}300']);
+      await t.tap(icon('Settings'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('instantchat Plus'));
+      await t.pumpAndSettle();
+      await shot(t, '14-plus-none');
+      for (final price in [r'$4.99', r'$9.99', r'$14.99']) {
+        expect(find.text(price), findsOneWidget);
+      }
+      await t.tap(find.text(r'$4.99'));
+      await t.pumpAndSettle();
+      expect(state.data.quota.limit, 200);
+      // From 200: 300 for 4.99 instead of 9.99, 400 for 9.99 instead of 14.99.
+      expect(find.text(r'$4.99'), findsOneWidget);
+      expect(find.text(r'$9.99'), findsNWidgets(2));
+      expect(find.text(r'$14.99'), findsOneWidget);
+      await shot(t, '14-plus-some');
+      await t.tap(find.text(r'$4.99'));
+      await t.pumpAndSettle();
+      expect(owned.last, '${Purchases.plusId}100to200');
+      expect(state.data.quota.limit, 300);
+      await t.tap(find.text(r'$4.99'));
+      await t.pumpAndSettle();
+      expect(owned.last, '${Purchases.plusId}200to300');
+      expect(state.data.quota.limit, 400);
+      expect(find.textContaining('difference'), findsNothing);
+      await shot(t, '14-plus-all');
+
+      // The first one refunded: what was paid for stays, and the gap can be filled.
+      owned.remove(Purchases.plusId);
+      await t.runAsync(p.refresh);
+      expect(p.level, 2);
+      expect(p.wayTo(3), Purchases.plusId);
+      // A larger one and a step that overlaps do not count twice.
+      owned = ['${Purchases.plusId}200', '${Purchases.plusId}100to200'];
+      await t.runAsync(p.refresh);
+      expect(p.level, 2);
+      await finish(t);
+    });
     testWidgets('locked colours lead to the shop, bought ones apply', (t) async {
       await start(t);
       await setUpPin(t);

@@ -87,7 +87,9 @@ enum SharedPurchases {
   private static let service = "com.wijathemidja.purchases"
   private static let family = "com.wijathemidja."
   private static let apps = ["minute", "vibeinstantchat", "minutex"]
-  private static let kinds = ["plus", "looks"]
+  private static let kinds = [
+    "plus", "plus200", "plus300", "plus100to200", "plus100to300", "plus200to300", "looks",
+  ]
   private static let me = Bundle.main.bundleIdentifier ?? ""
 
   /// SHA-256 of Apple Root CA - G3, from apple.com/certificateauthority.
@@ -151,7 +153,7 @@ enum SharedPurchases {
     return String(group[..<dot])
   }
 
-  /// "plus" or "looks" if Apple signed this purchase for that app and it still
+  /// One of [kinds] if Apple signed this purchase for that app and it still
   /// counts, otherwise nil.
   private static func kind(_ signed: String, boughtIn app: String) -> String? {
     let parts = signed.components(separatedBy: ".")

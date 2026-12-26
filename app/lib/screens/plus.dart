@@ -23,7 +23,11 @@ class _PlusScreenState extends State<PlusScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(AppScope.read(context).purchases.loadPrices()));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final p = AppScope.read(context).purchases;
+      // First what is owned, so that nobody is offered it again.
+      unawaited(p.refresh().then((_) => p.loadPrices()));
+    });
   }
 
   Future<void> _run(Future<String?> Function() work) async {
@@ -59,6 +63,38 @@ class _PlusScreenState extends State<PlusScreen> {
     );
   }
 
+  /// One row for each amount: what it makes a day, and what is left to pay.
+  Widget _tiers(Purchases p, String name, String detail) => CupertinoListSection.insetGrouped(
+        hasLeading: false,
+        header: Text(name),
+        footer: Text(detail, style: small(context)),
+        children: [
+          for (var n = 1; n <= Purchases.mostPlus; n++) _tier(p, n),
+        ],
+      );
+
+  Widget _tier(Purchases p, int n) {
+    final id = n > p.level ? p.wayTo(n) : null, price = p.prices[id], full = p.fullPrice(n);
+    final reduced = p.plus && price != null && full != null && full != price;
+    return CupertinoListTile(
+      title: Text('${Quota.base + Quota.perUpgrade * n} messages a day'),
+      subtitle: Text('${Quota.perUpgrade * (n - (n > p.level ? p.level : 0))} more${p.plus && n > p.level ? ' than now' : ''}'),
+      trailing: n <= p.level
+          ? Icon(CupertinoIcons.checkmark_alt, semanticLabel: 'Bought', color: shade(context, tint))
+          : Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
+              if (reduced)
+                Semantics(
+                    label: 'instead of $full',
+                    excludeSemantics: true,
+                    child: Text(full, style: small(context).copyWith(decoration: TextDecoration.lineThrough))),
+              CupertinoButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: _busy || price == null ? null : () => _run(() => p.buy(id!)),
+                  child: Text(price ?? 'Not available', style: const TextStyle(fontWeight: FontWeight.w600))),
+            ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = AppScope.of(context).purchases;
@@ -67,16 +103,16 @@ class _PlusScreenState extends State<PlusScreen> {
       navigationBar: const CupertinoNavigationBar(middle: Text('instantchat Plus')),
       child: SafeArea(
         child: ListView(children: [
-          _item(p, Purchases.plusId, 'instantchat Plus',
-              '100 more messages every day, making 200. Up to ${WaitLimits.plus.messages} messages can wait for people who '
-                  'are away, instead of ${WaitLimits.free.messages}, and for a week instead of a day. Pay once, keep it forever.', p.plus),
+          _tiers(p, 'instantchat Plus',
+              'With any of these, up to ${WaitLimits.plus.messages} messages can wait for people who are away, instead of ${WaitLimits.free.messages}, and for a week instead of a day. '
+                  'Pay once, keep it forever.${p.plus && p.level < Purchases.mostPlus ? ' You only pay the difference to what you have.' : ''}'),
           _item(p, Purchases.looksId, 'Icon & Colour Pack',
               'Five more app icons and six more colours. Pay once, keep them forever.', p.looks),
           CupertinoListSection.insetGrouped(
             hasLeading: false,
             footer: Text(
                 _note ??
-                    '${defaultTargetPlatform == TargetPlatform.iOS ? 'Both also unlock in minute and minutex on this iPhone. ' : ''}'
+                    '${defaultTargetPlatform == TargetPlatform.iOS ? 'Everything here also unlocks in minute and minutex on this iPhone. ' : ''}'
                         'Paid once through your app store, which also handles refunds. Not a subscription. '
                         'instantchat has no accounts and never learns who bought what.',
                 style: small(context)),
