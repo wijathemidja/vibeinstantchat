@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
 
 /// The first is free, the rest come with the Icon & Colour Pack.
 const colours = <String, Color>{
@@ -93,6 +94,36 @@ class Screen extends StatelessWidget {
 
 Future<void> push(BuildContext c, Widget w) =>
     Navigator.of(c).push(CupertinoPageRoute<void>(builder: (_) => w));
+
+/// For the name someone is given on this phone.
+class NameField extends StatelessWidget {
+  const NameField(this.controller, {super.key, this.autofocus = false, this.onSubmitted});
+  final TextEditingController controller;
+  final bool autofocus;
+  final void Function(String)? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) => CupertinoTextField(
+        controller: controller,
+        autofocus: autofocus,
+        onSubmitted: onSubmitted,
+        placeholder: 'Name (optional)',
+        style: body(context),
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.done,
+        clearButtonMode: OverlayVisibilityMode.editing,
+        // Keep the keyboard from learning who this phone's owner knows.
+        autocorrect: false,
+        enableSuggestions: false,
+        enableIMEPersonalizedLearning: false,
+        autofillHints: null,
+        inputFormatters: [LengthLimitingTextInputFormatter(30)],
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            color: shade(context, CupertinoColors.tertiarySystemFill)),
+      );
+}
 
 Future<bool> confirm(BuildContext c, String heading, String detail, String action) async =>
     await showCupertinoDialog<bool>(

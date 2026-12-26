@@ -197,8 +197,13 @@ class AppState extends ChangeNotifier {
       ? '🤖'
       : contacts.where((c) => c.id == id).map((c) => c.avatar).firstOrNull ?? '🙂';
 
+  /// The name this person was given here, if any.
+  String? givenName(String? id) => contacts.where((c) => c.id == id).firstOrNull?.name;
+
+  /// Also for people who cannot see the avatar.
   String nameOf(String? id) =>
-      id == practiceId ? 'Practice' : avatarNames[avatarOf(id)] ?? 'Contact';
+      givenName(id) ??
+      (id == practiceId ? 'Practice' : avatarNames[avatarOf(id)] ?? 'Contact');
 
   Future<void> load() async {
     if (!await checkPhone()) return;
@@ -486,11 +491,23 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  Future<void> addContact(PairResult r, String avatar) async {
-    final c = Contact(id: base64.encode(randomBytes(12)), avatar: avatar);
+  Future<void> addContact(PairResult r, String avatar, {String name = ''}) async {
+    final c = Contact(id: base64.encode(randomBytes(12)), avatar: avatar, name: tidyName(name));
     await chats!.add(c.id, r.secret, r.role);
     data.contacts.add(c);
     await _contactsChanged();
+  }
+
+  /// Kept on this phone only. Nothing, or only spaces, takes the name away.
+  Future<void> setName(Contact c, String name) async {
+    c.name = tidyName(name);
+    await _contactsChanged();
+  }
+
+  static String? tidyName(String name) {
+    // Without line breaks and characters that change the direction of text.
+    final n = name.replaceAll(RegExp(r'[\u0000-\u001F\u007F-\u009F\u2028-\u202E\u2066-\u2069]'), ' ').replaceAll(RegExp(' +'), ' ').trim();
+    return n.isEmpty ? null : n;
   }
 
   Future<void> setAvatar(Contact c, String avatar) async {

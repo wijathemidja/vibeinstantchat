@@ -248,6 +248,54 @@ void main() {
     await finish(t);
   });
 
+  testWidgets('people can be named, on this phone only', (t) async {
+    await start(t);
+    await setUpPin(t);
+    final hub = await online(t), fox = await friend(t, hub, '🦊');
+    await friend(t, hub, '🌵');
+    final c = state.contacts.first;
+    await t.pumpAndSettle();
+    await openChat(t, c.id);
+    await t.tap(find.bySemanticsLabel('Chat details'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Add Name'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(CupertinoTextField).last, '  Robin\u202E Longname of the Seven Hills and more ');
+    await t.tap(find.text('Save'));
+    await t.pumpAndSettle();
+    expect(c.name, startsWith('Robin'));
+    expect(c.name!.length, lessThanOrEqualTo(30));
+    expect(c.name, isNot(contains('\u202E')));
+    expect(find.text('Change Name'), findsOneWidget);
+    await shot(t, '20-details-named');
+    Navigator.of(t.element(find.text('Change Name'))).pop();
+    await t.pumpAndSettle();
+    expect(find.text(c.name!), findsOneWidget);
+    await t.runAsync(() => fox.sendText(fox['me']!, 'Are you around?'));
+    await settle(t, () => find.text('Are you around?').evaluate().isNotEmpty);
+    await shot(t, '20-chat-named');
+    t.state<NavigatorState>(find.byType(Navigator).first).popUntil((r) => r.isFirst);
+    await t.pumpAndSettle();
+    expect(find.text(c.name!), findsOneWidget);
+    await shot(t, '20-list-named');
+    await t.tap(icon('Add'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('New Group'));
+    await t.pumpAndSettle();
+    expect(find.text(c.name!), findsWidgets);
+    expect(t.takeException(), isNull);
+    await shot(t, '20-group-named');
+    // Still there after unlocking again, and taken away by an empty one.
+    state.lock();
+    await t.pumpAndSettle();
+    await unlock(t);
+    expect(state.contacts.first.name, c.name);
+    await t.runAsync(() => state.setName(state.contacts.first, '  '));
+    expect(state.contacts.first.name, isNull);
+    state.lock();
+    await t.pumpAndSettle();
+  });
+
   testWidgets('too much waiting is refused, and says what helps', (t) async {
     await start(t);
     await setUpPin(t);

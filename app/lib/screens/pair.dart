@@ -32,6 +32,7 @@ class _PairScreenState extends State<PairScreen> {
   BlePairing? _ble;
   PairResult? _result;
   bool _matched = false;
+  final _name = TextEditingController();
   String? _error;
   String? _stage;
 
@@ -73,6 +74,7 @@ class _PairScreenState extends State<PairScreen> {
   @override
   void dispose() {
     _ble?.cancel();
+    _name.dispose();
     super.dispose();
   }
 
@@ -83,10 +85,11 @@ class _PairScreenState extends State<PairScreen> {
       return Screen(
           heading: 'Who Is This?',
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Pick an avatar for them. Only you will see it.', style: body(context, CupertinoColors.secondaryLabel)),
+            Text('Name them if you like, then pick an avatar. Only you will see either.', style: body(context, CupertinoColors.secondaryLabel)),
+            ...[const SizedBox(height: 16), NameField(_name)],
             const SizedBox(height: 20),
             Expanded(child: AvatarPicker(onPick: (a) async {
-              await AppScope.read(context).addContact(r, a);
+              await AppScope.read(context).addContact(r, a, name: _name.text);
               if (context.mounted) Navigator.pop(context);
             })),
           ]));

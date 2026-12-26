@@ -108,6 +108,7 @@ class ChatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context), t = thread, m = t.last, unread = t.unread;
+    final name = t.isGroup ? null : app.givenName(t.contact);
     return CupertinoButton(
       padding: EdgeInsets.zero,
       onPressed: () => push(context, ThreadScreen(t.id)),
@@ -125,11 +126,18 @@ class ChatRow extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: Text(m == null ? 'Say hello' : previewOf(m, group: t.isGroup),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: body(context, unread > 0 ? CupertinoColors.label : CupertinoColors.secondaryLabel)
-                      .copyWith(fontSize: 16, fontWeight: unread > 0 ? FontWeight.w600 : null)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                if (name != null)
+                  Text(name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: body(context).copyWith(fontWeight: FontWeight.w600)),
+                Text(m == null ? 'Say hello' : previewOf(m, group: t.isGroup),
+                    maxLines: name == null ? 2 : 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: body(context, unread > 0 ? CupertinoColors.label : CupertinoColors.secondaryLabel)
+                        .copyWith(fontSize: 16, fontWeight: unread > 0 ? FontWeight.w600 : null)),
+              ]),
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.end, spacing: 5, children: [
               if (m != null) Text(_when(m.at), style: small(context)),
@@ -150,7 +158,7 @@ class ChatRow extends StatelessWidget {
   }
 }
 
-/// Everyone as large avatars, without names.
+/// Everyone as large avatars, with a name under those who were given one.
 class PeopleGrid extends StatelessWidget {
   const PeopleGrid({super.key, required this.ids, required this.onTap, this.selected});
   final List<String> ids;
@@ -161,17 +169,19 @@ class PeopleGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context);
+    final app = AppScope.of(context), named = ids.any((id) => app.givenName(id) != null);
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
-      sliver: SliverGrid.extent(
-        maxCrossAxisExtent: 130,
-        mainAxisSpacing: 20,
-        crossAxisSpacing: 12,
-        children: [
+      sliver: SliverGrid(
+        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 130,
+          mainAxisSpacing: 20,
+          crossAxisSpacing: 12,
+          mainAxisExtent: named ? 92 + 4 + MediaQuery.textScalerOf(context).scale(22) : null,
+        ),
+        delegate: SliverChildListDelegate([
           for (final id in ids)
             Semantics(
-              // Only spoken, for people who cannot see the avatar.
               label: app.nameOf(id),
               button: true,
               selected: selected?.contains(id),
@@ -179,7 +189,8 @@ class PeopleGrid extends StatelessWidget {
                 key: ValueKey(id),
                 padding: EdgeInsets.zero,
                 onPressed: () => onTap(id),
-                child: Stack(clipBehavior: Clip.none, children: [
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, spacing: 4, children: [
+                 Stack(clipBehavior: Clip.none, children: [
                   ExcludeSemantics(child: Avatar(app.avatarOf(id), size: 92)),
                   if (selected?.contains(id) ?? false)
                     Positioned(
@@ -192,10 +203,15 @@ class PeopleGrid extends StatelessWidget {
                             size: 30, color: shade(context, tint)),
                       ),
                     ),
+                 ]),
+                  if (named)
+                    ExcludeSemantics(
+                        child: Text(app.givenName(id) ?? '',
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: small(context, CupertinoColors.label))),
                 ]),
               ),
             ),
-        ],
+        ]),
       ),
     );
   }

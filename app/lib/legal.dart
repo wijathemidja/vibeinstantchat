@@ -116,7 +116,7 @@ Whoever provides this copy of instantchat, and whoever runs the relay it uses, a
 
 ## What stays on your phone
 
-- The people you add: a picture you choose and secret keys
+- The people you add: a picture you choose, a name if you give them one, and secret keys
 - Your chats, with their photos and videos, until you delete them or they disappear
 - Your settings, how many messages you sent today, and your choices about nudity
 - If Apple says you are under 18, a note of that, for about six months

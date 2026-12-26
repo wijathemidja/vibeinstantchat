@@ -160,6 +160,9 @@ class _ThreadScreenState extends State<ThreadScreen> {
       _ => null,
     };
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (t.isGroup && from != null)
+        if (_app.givenName(from.contact) case final name?)
+          Padding(padding: const EdgeInsets.fromLTRB(40, 6, 6, 0), child: Text(name, style: small(context))),
       Row(
           textDirection: m.mine ? TextDirection.rtl : TextDirection.ltr,
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -203,19 +206,23 @@ class _ThreadScreenState extends State<ThreadScreen> {
       });
     }
     final messages = t.messages.toList().reversed.toList();
+    final name = t.isGroup ? null : app.givenName(t.contact);
     final latest = messages.indexWhere((m) => m.mine && m.kind != ChatKind.notice);
     final practice = t.id == practiceId;
     return CupertinoPageScaffold(
       navigationBar: CupertinoNavigationBar(
         transitionBetweenRoutes: false,
         middle: Semantics(
-          label: practice ? 'Practice' : 'Chat details',
+          label: practice ? 'Practice' : name == null ? 'Chat details' : '$name, chat details',
           button: !practice,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: practice ? null : () => push(context, DetailsScreen(t.id)),
             child: ExcludeSemantics(
-                child: AvatarRow([for (final p in t.here) memberAvatar(app, t, p, 34)])),
+                child: Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
+              AvatarRow([for (final p in t.here) memberAvatar(app, t, p, 34)]),
+              if (name != null) Flexible(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            ])),
           ),
         ),
       ),
@@ -305,6 +312,10 @@ class DetailsScreen extends StatelessWidget {
                           for (final p in t.here) memberAvatar(app, t, p, 72),
                         ])
                       : Avatar(app.avatarOf(t.contact), size: 120))),
+          if (c?.name case final name?)
+            Padding(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+                child: ExcludeSemantics(child: Text(name, textAlign: TextAlign.center, style: title(context)))),
           const SizedBox(height: 16),
           CupertinoListSection.insetGrouped(
             hasLeading: false,
@@ -321,7 +332,13 @@ class DetailsScreen extends StatelessWidget {
             ],
           ),
           if (c != null)
-            CupertinoListSection.insetGrouped(hasLeading: false, children: [
+            CupertinoListSection.insetGrouped(
+                hasLeading: false,
+                footer: Text('Only you see the name and avatar.', style: small(context)),
+                children: [
+              CupertinoListTile(
+                  title: Text(c.name == null ? 'Add Name' : 'Change Name', style: row(tint)),
+                  onTap: () => push(context, NameScreen(c))),
               CupertinoListTile(
                   title: Text('Change Avatar', style: row(tint)),
                   onTap: () => push(
@@ -384,6 +401,42 @@ class DetailsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Names someone, on this phone only.
+class NameScreen extends StatefulWidget {
+  const NameScreen(this.contact, {super.key});
+  final Contact contact;
+  @override
+  State<NameScreen> createState() => _NameScreenState();
+}
+
+class _NameScreenState extends State<NameScreen> {
+  late final _name = TextEditingController(text: widget.contact.name);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    unawaited(AppScope.read(context).setName(widget.contact, _name.text));
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) => Screen(
+      heading: 'Name',
+      trailing: CupertinoButton(
+          padding: EdgeInsets.zero,
+          onPressed: _save,
+          child: const Text('Save', style: TextStyle(fontWeight: FontWeight.w600))),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        NameField(_name, autofocus: true, onSubmitted: (_) => _save()),
+        const SizedBox(height: 12),
+        Text('It stays on this phone. They are not told. Leave it empty for no name.', style: small(context)),
+      ]));
 }
 
 class TimerScreen extends StatelessWidget {

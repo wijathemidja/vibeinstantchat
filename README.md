@@ -1,6 +1,6 @@
 # instantchat
 
-A messenger where you can only add people you are standing next to, and your messages are only on your phones. No accounts, no names, no cloud.
+A messenger where you can only add people you are standing next to, and your messages are only on your phones. No accounts, no usernames, no cloud.
 
 - End-to-end encrypted with post-quantum keys (ML-KEM-1024) that change as you talk
 - People are added by holding two phones together, over Bluetooth

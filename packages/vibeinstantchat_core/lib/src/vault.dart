@@ -31,11 +31,15 @@ class Contact {
   Contact({
     required this.id,
     required this.avatar,
+    this.name,
     this.nudity,
     this.nudityFrom,
   });
   final String id;
   String avatar;
+
+  /// What this phone's owner calls them. Never leaves the phone.
+  String? name;
 
   /// Whether nudity is let through with this person. Null until asked.
   bool? nudity;
@@ -46,12 +50,14 @@ class Contact {
   Map<String, Object> toJson() => {
         'id': id,
         'avatar': avatar,
+        'name': ?name,
         'nudity': ?nudity,
         'nudityFrom': ?nudityFrom?.millisecondsSinceEpoch,
       };
   factory Contact.fromJson(Map<String, dynamic> j) => Contact(
       id: j['id'] as String,
       avatar: j['avatar'] as String,
+      name: j['name'] as String?,
       nudity: j['nudity'] as bool?,
       nudityFrom: _time(j['nudityFrom']));
 }
